@@ -115,7 +115,7 @@
   \ifbool{longmktitle}
   {
     \ifnum\theblind>0\relax
-      \LongMaketitleBox[Blind]
+      \LongMaketitleBox[blind]
     \else
       \LongMaketitleBox
     \fi

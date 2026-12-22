@@ -89,10 +89,10 @@ gate_ink() {
 run_gates() {
   local dir g
   dir=$(mktemp -d)
-  for g in check-title-gap.sh check-math-macros.sh check-content.sh; do gate "$g" > "$dir/$g" & done
+  for g in check-title-gap.sh check-long-title.sh check-math-macros.sh check-content.sh; do gate "$g" > "$dir/$g" & done
   gate_ink > "$dir/check-ink.sh" &
   wait
-  for g in check-title-gap.sh check-math-macros.sh check-content.sh check-ink.sh; do
+  for g in check-title-gap.sh check-long-title.sh check-math-macros.sh check-content.sh check-ink.sh; do
     cat "$dir/$g"
     if [ ! -s "$dir/$g" ] || grep -q '^FAIL' "$dir/$g"; then fail=1; fi
   done

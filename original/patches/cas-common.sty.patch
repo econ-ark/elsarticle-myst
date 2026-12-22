@@ -19,7 +19,7 @@
  }
  
  %
-@@ -1502,31 +1505,46 @@
+@@ -1502,31 +1505,51 @@
  \tex_gdef:D \abstractname { A\,B\,S\,T\,R\,A\,C\,T }
  \tl_new:N \l_stm_abs_title_tl
  \box_new:N \g_stm_abs_box
@@ -64,7 +64,12 @@
 +  \vbox_set_end:
 +  \dim_set:Nn \l_tmpb_dim
 +    { \box_ht:N \l_stm_abs_body_box + \box_dp:N \l_stm_abs_body_box }
-+  \box_use_drop:N \l_stm_abs_body_box
++  \dim_set:Nn \l_tmpa_dim { \box_dp:N \l_stm_abs_body_box }
++  % patched: unpacked, so a long abstract can break across pages; the two lines
++  % around it keep the spacing of an unbroken box
++  \skip_vertical:N \lineskip
++  \vbox_unpack_drop:N \l_stm_abs_body_box
++  \tex_prevdepth:D \l_tmpa_dim
 +  % patched: when the keyword column outruns the abstract, skip the difference
 +  \dim_compare:nNnT { \g_stm_keybox_ht_dim } > { \l_tmpb_dim }
 +  { \skip_vertical:n { \g_stm_keybox_ht_dim - \l_tmpb_dim } }
@@ -73,7 +78,7 @@
  
  \NewDocumentEnvironment { PrelimsAbstract } { O{} }
    {\parindent=0pt 
-@@ -1875,9 +1893,10 @@
+@@ -1875,9 +1898,10 @@
    % \iow_term:x { ...~[tmpa-noteht:~ \dim_use:N \g_tmpa_dim ] }
    % \dim_gsub:Nn \g_tmpa_dim { \box_dp:N \g_stm_notes_box }
    % \iow_term:x { ...~[tmpa-notedp:~ \dim_use:N \g_tmpa_dim ] }
@@ -86,7 +91,7 @@
    \printFirstPageNotes
    \dim_gzero:N \g_tmpa_dim
    \dim_gset:Nn \g_tmpa_dim { \box_ht:N \g_stm_front_box }
-@@ -1887,15 +1906,15 @@
+@@ -1887,15 +1911,15 @@
    \dim_compare:nNnTF { \dim_use:N \g_tmpa_dim } > { \the\textheight }
    {
      \vbox_set_split_to_ht:NNn \g_tmpb_box \g_stm_front_box { \textheight }
@@ -107,7 +112,7 @@
    } 
   \normalcolor \normalfont 
  }
-@@ -2108,12 +2127,12 @@
+@@ -2108,12 +2132,12 @@
    unknown   .code:n      = { 
                                \ifstrempty { #1 } 
                                   {
@@ -124,7 +129,7 @@
  }
  
  \cs_set:Npn \__reset_tbl:
-@@ -2204,7 +2223,7 @@
+@@ -2204,7 +2228,7 @@
    unknown   .code:n      = { 
                                \ifstrempty { #1 } 
                                   {

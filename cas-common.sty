@@ -1539,7 +1539,12 @@
   \vbox_set_end:
   \dim_set:Nn \l_tmpb_dim
     { \box_ht:N \l_stm_abs_body_box + \box_dp:N \l_stm_abs_body_box }
-  \box_use_drop:N \l_stm_abs_body_box
+  \dim_set:Nn \l_tmpa_dim { \box_dp:N \l_stm_abs_body_box }
+  % patched: unpacked, so a long abstract can break across pages; the two lines
+  % around it keep the spacing of an unbroken box
+  \skip_vertical:N \lineskip
+  \vbox_unpack_drop:N \l_stm_abs_body_box
+  \tex_prevdepth:D \l_tmpa_dim
   % patched: when the keyword column outruns the abstract, skip the difference
   \dim_compare:nNnT { \g_stm_keybox_ht_dim } > { \l_tmpb_dim }
   { \skip_vertical:n { \g_stm_keybox_ht_dim - \l_tmpb_dim } }

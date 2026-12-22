@@ -130,14 +130,15 @@ build still succeeds. Verify in the PDF rather than trusting the flag. Avoid
 ### Title blocks longer than one page
 
 In a two-column layout, a title block (title, authors, abstract, keywords) that
-is longer than one page loses whatever falls below the bottom of the page, and
-the build still succeeds. Set `long_title: true` to continue the block on the
-next page. The option maps to `longmktitle` in CAS and `longtitle` in elsarticle.
+is longer than one page loses whatever falls below the bottom of the page. The
+build still succeeds, and `myst build` prints `LaTeX Warning: Title block cut at
+the page end`. Set `long_title: true` to continue the block on the next page. The option maps to `longmktitle` in CAS and `longtitle` in elsarticle.
 
-Two cases stay broken inside the classes:
+The option does not repair a two-column elsarticle `preprint`: the class prints
+its abstract across both columns, over the text of the second, and `myst build`
+warns. Use the `3p` or `5p` layout for two columns.
 
-- CAS moves the abstract to the next page as one piece, so an abstract longer than a page is still cut.
-- A two-column elsarticle `preprint` prints its abstract across both columns, over the text of the second. Use the `3p` or `5p` layout for two columns.
+> Before 1.6.1, a double-blind CAS paper in two columns with `longmktitle` printed the author names. Rebuild any blind copy made with those options.
 
 > Version 1.6.0 renamed `longmktitle` to `long_title` and made it work in elsarticle too. The old name still works and is deprecated.
 
@@ -389,7 +390,7 @@ The template escapes LaTeX specials in the frontmatter strings it interpolates i
 
 ### What CI asserts
 
-CI installs no TeX. It renders every export to `.tex` and checks the committed PDFs as they are. Building the PDFs, and the gates that need a TeX run, happen locally in `scripts/check-pdfs.sh`: the compile-log grep and its `Overfull \hbox` check, the bibtex gate, `check-math-macros.sh` and `check-title-gap.sh`. The committed PDFs and snapshots both come from that local build. A TeX Live of a different year breaks columns differently, so CI does not rebuild them.
+CI installs no TeX. It renders every export to `.tex` and checks the committed PDFs as they are. Building the PDFs, and the gates that need a TeX run, happen locally in `scripts/check-pdfs.sh`: the compile-log grep and its `Overfull \hbox` check, the bibtex gate, `check-math-macros.sh`, `check-title-gap.sh` and `check-long-title.sh`. The committed PDFs and snapshots both come from that local build. A TeX Live of a different year breaks columns differently, so CI does not rebuild them.
 
 | Gate | Why it is not redundant |
 |---|---|
@@ -406,6 +407,7 @@ CI installs no TeX. It renders every export to `.tex` and checks the committed P
 | `Template render error` / `TypeError` / `Unhandled TEX conversion` on `build.stdout.log` | A jtex failure happens before LaTeX runs, so no compile log exists to grep. mystmd prints "Exported TeX", *then* the error, then exits 0, leaving the previous PDF on disk with a stale mtime, which every later gate then "verifies". `Unhandled TEX conversion` was originally excluded because it appeared 24 times on a healthy build; that turned out to be a real defect rather than noise. See "Raw LaTeX: which fence" above. |
 | `check-math-macros.sh` + `--self-test` | MyST writes math to the `.tex` verbatim and loads only `amsmath` and `amssymb`. Without the template's `mathtools` and `stmaryrd` lines, `\coloneqq`, `\llbracket` and `\rrbracket` are undefined: the build exits 0 and `a := b` prints as `ab`. A fixture page uses each macro in both classes and fails on any undefined control sequence. It also builds with those lines removed, and fails once MyST loads either package itself, so a line that has become dead is deleted. Where `stmaryrd` is not installed, the template defines plain `[[`/`]]` brackets; CAS with `stix` keeps its own. |
 | `check-title-gap.sh` + `--self-test` | The samples share one short abstract, so they cannot show whether the space under the CAS title block follows the longer of the abstract and the keyword column. Fixtures with a long and a short abstract in both layouts must leave the same gap, within 6pt, and at least 12pt. The self-test seeds the two past behaviors: a fixed skip, and no skip. |
+| `check-long-title.sh` + `--self-test` | The samples have title blocks shorter than a page, and LaTeX clips a longer one in two columns at exit 0. Fixtures with a 110-sentence abstract must print every sentence in CAS and in elsarticle `3p` and `5p`, or make `myst build` warn, and a blind copy must not print the author. The self-test seeds three past defects: a CAS abstract that cannot break, the `[Blind]` typo of upstream, and no warning. |
 | `check-parts.sh` + `--self-test` | MyST drops an undeclared frontmatter part without a word. A part declared but never printed vanishes the same way. Fixtures write every part shared with econ-ark-myst, keypoints both as a YAML list and as a bullet-list block, and assert where each one prints in both classes; a page with no parts must omit every heading and block. Before 1.4.0 a bullet-list keypoints block came out as `\item \begin{itemize}`. It also checks that `class_options` and `long_title`, under its old name too, reach both classes. The self-test seeds sixteen defects into a copy of the template. |
 | `check-escaping.sh` absent-field fixtures | A fixture that supplies every field cannot catch a field being *absent*. MyST only warns on an author with no `name`, so it reaches the template, where a property access on undefined aborts the render and an unfiltered loop emits its separator anyway (`\shortauthors{, Solo}`). Six cases, both classes, including a page that declares nothing and inherits project scope. |
 | `check-content.sh` `??` check | An unresolved cross-reference. Two of the ways it arises raise no LaTeX warning at all (see "Known upstream limitations"), so the compile-log gate is structurally unable to catch them. |

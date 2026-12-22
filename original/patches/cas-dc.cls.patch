@@ -38,6 +38,15 @@
  %
  \ExplSyntaxOn
  
+@@ -115,7 +115,7 @@
+   \ifbool{longmktitle}
+   {
+     \ifnum\theblind>0\relax
+-      \LongMaketitleBox[Blind]
++      \LongMaketitleBox[blind]
+     \else
+       \LongMaketitleBox
+     \fi
 @@ -141,7 +141,10 @@
  %
  \RequirePackage[T1]{fontenc}

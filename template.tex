@@ -102,10 +102,20 @@
 %% math font glyph with no Unicode mapping, which costs that whole font its text
 %% layer, title-note stars included.
 \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breaksymbolleft={\tiny\ensuremath{\rightarrow}}}
+\usepackage{etoolbox}
+%% LaTeX clips a two-column title block at the page end without a word. MyST prints
+%% only the log lines that open with "LaTeX Warning", hence the kernel macro.
+\makeatletter
+\patchcmd{\@topnewpage}{\ht\@currbox \textheight}{\ht\@currbox \textheight
+  \@latex@warning@no@line{Title block cut at the page end; set long_title: true}}{}{%
+  \@latex@warning@no@line{Title-block length check failed to load}}
+[# if is_els and options.columns == 'double' and options.elsarticle_layout == 'preprint' and parts.abstract #]
+\@latex@warning@no@line{Abstract overprints column 2; use elsarticle_layout: 3p}
+[# endif #]
+\makeatother
 %% MyST's tables are equal p-columns. Append to array's \@startpbox: ragged right,
 %% glue before a cell's first word so it can hyphenate. Narrower gaps tested per
 %% table, on a two-column page (cas-dc only turns two-column inside \maketitle).
-\usepackage{etoolbox}
 \makeatletter
 \AtBeginDocument{%
   \apptocmd\@startpbox{\raggedright\arraybackslash\everypar\expandafter{\the\everypar\hskip\z@skip}}
