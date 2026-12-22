@@ -11,22 +11,19 @@
 %% a TeX error the CI log grep already catches, so it need not be escaped here.
 [# macro esctext(s) #][- s | default("") | replace("&", "\\&") | replace("%", "\\%") | replace("#", "\\#") -][# endmacro #]
 [# set is_els = options.document_class == 'elsarticle' #]
+[# set extra = (',' ~ options.class_options | trim) if options.class_options else '' #]
 
 [# if is_els #]
 %% Citation style rides on the class options (\@biboptions): elsarticle loads
 %% natbib itself. Named options exist only where the classes disagree on a
 %% NAME; everything else rides on class_options verbatim, future ones included.
-[# set extra = (',' ~ options.class_options | trim) if options.class_options else '' #]
 \documentclass[[- options.elsarticle_layout -],[# if options.columns == 'double' #]twocolumn,[# endif #][# if options.citation_style == 'numbers' #]number[# else #]authoryear[# endif #][# if options.review #],review[# endif #][# if options.blind == 'double' #],doubleblind[# endif #][-extra-]]{elsarticle}
-[# elif options.columns == 'double' #]
-\documentclass[a4paper,fleqn[# if options.longmktitle #],longmktitle[# endif #][# if options.review #],review[# endif #][# if options.blind == 'double' #],doubleblind[# elif options.blind == 'single' #],singleblind[# endif #][-extra-]]{cas-dc}
 [# else #]
-\documentclass[a4paper,fleqn[# if options.longmktitle #],longmktitle[# endif #][# if options.review #],review[# endif #][# if options.blind == 'double' #],doubleblind[# elif options.blind == 'single' #],singleblind[# endif #][-extra-]]{cas-sc}
+\documentclass[a4paper,fleqn[# if options.longmktitle #],longmktitle[# endif #][# if options.review #],review[# endif #][# if options.blind == 'double' #],doubleblind[# elif options.blind == 'single' #],singleblind[# endif #][-extra-]]{[- 'cas-dc' if options.columns == 'double' else 'cas-sc' -]}
 [# endif #]
 
-%% Engine check: XeLaTeX or LuaLaTeX is required for Unicode in author
-%% names, titles, and stix/charis fonts. pdflatex falls back to CMR and
-%% may mangle non-ASCII characters; warn loudly so users notice.
+%% Engine check: XeLaTeX or LuaLaTeX is required for Unicode in author names
+%% and titles. pdflatex may mangle non-ASCII characters; warn loudly.
 \usepackage{iftex}
 \ifPDFTeX
   \PackageWarningNoLine{elsevier-myst-template}{%
@@ -55,7 +52,6 @@
 \usepackage{stfloats}
 \usepackage{xspace}
 \usepackage{xstring}
-\usepackage{etoolbox}
 \usepackage[colorlinks]{hyperref}
 %% elsarticle.cls resets every link color to blue in its own \AtBeginDocument hook, so
 %% package options are inert; this later hook wins. Internal refs black, cites/URLs blue.
@@ -72,11 +68,9 @@
 [# endif #]
 
 %% Target journal comes from the BUILT-IN `venue`, MyST's key for where a work
-%% is submitted or published, rather than a custom option. Backslash goes to a
-%% SENTINEL and is expanded LAST, or the brace rules would re-escape its braces.
-[# set jrnl = doc.venue.title if doc.venue and doc.venue.title else '' #]
-[# if is_els and jrnl #]
-\journal{[- esc(jrnl) -]}
+%% is submitted or published, rather than a custom option.
+[# if is_els and doc.venue.title #]
+\journal{[- esc(doc.venue.title) -]}
 [# endif #]
 
 %% Algorithm support
@@ -90,7 +84,7 @@
 
 %% MyST passes math through verbatim but loads only amsmath/amssymb, so without
 %% these \coloneqq and \llbracket, \rrbracket are undefined and vanish from the PDF
-%% at exit 0. stix (CAS, when installed) has its own brackets; plain ones as a last resort.
+%% at exit 0. stix (CAS under pdfTeX) has its own brackets; plain ones as a last resort.
 \usepackage{mathtools}
 \makeatletter
 \@ifundefined{llbracket}{\IfFileExists{stmaryrd.sty}
@@ -134,11 +128,10 @@
 \begin{frontmatter}
 [# endif #]
 
-%% \cormark and \fnmark are independent mark spaces and cannot collide, so only
-%% \fnmark needs disjoint ranges: [1..N] per-author notes by loop.index, [N+1]
-%% the shared equal-contributor note, for N authors.
-[# set author_count = doc.authors | length if doc.authors else 0 #]
-[# set eq_fnmark = author_count + 1 #]
+%% Corresponding authors share mark 1: the classes draw no symbol past two or three.
+%% \fnmark is a separate space and needs disjoint ranges, for N authors: [1..N]
+%% per-author notes by loop.index, [N+1] the shared equal-contributor note.
+[# set eq_fnmark = (doc.authors | length) + 1 #]
 [# set has_equal = doc.authors and (doc.authors | selectattr("equal_contributor") | list | length > 1) #]
 %% elsarticle resolves title-note, corresponding and footnote labels in ONE
 %% namespace shared with affiliations, so bare integers collide: \tnoteref{1}
@@ -152,7 +145,7 @@
 [# set funds = doc.funding | selectattr("statement") | list if doc.funding else [] #]
 [# set has_funds = funds | length > 0 #]
 [# set ded_n = 2 if has_funds else 1 #]
-[# set tmarks = ((tnp ~ '1') if has_funds else '') ~ (',' if has_funds and parts.dedication else '') ~ ((tnp ~ ded_n) if parts.dedication else '') #]
+[# set tmarks = [(tnp ~ '1') if has_funds, (tnp ~ ded_n) if parts.dedication] | select | join(',') #]
 
 %% MyST only WARNS on an author with no name, so a nameless author reaches here:
 %% filter the list FIRST, or a separator is emitted for an entry that prints nothing.
@@ -160,11 +153,7 @@
 
 [# if not is_els #]
 %% \shorttitle and \shortauthors are CAS-only; elsarticle has neither.
-[# if doc.short_title #]
-\shorttitle{[- esctext(doc.short_title) -]}
-[# else #]
-\shorttitle{[- esctext(doc.title) -]}
-[# endif #]
+\shorttitle{[- esctext(doc.short_title or doc.title) -]}
 
 %% Surname is the last word of the full name (handles middle initials).
 [# if named_authors | length #]
@@ -190,28 +179,29 @@
 \tnotemark[[-tmarks-]]
 [# endif #]
 [# if has_funds #]
-\tnotetext[[-tnp-]1]{[# for f in funds #][- esc(f.statement) -][# if not loop.last #] [# endif #][# endfor #]}
+\tnotetext[[-tnp-]1]{[- esc(funds | join(" ", "statement")) -]}
 [# endif #]
 [# if parts.dedication #]
 \tnotetext[[-tnp-][-ded_n-]]{[-parts.dedication-]}
 [# endif #]
 
 [# for author in doc.authors #]
-[#- set author_opts = '' -#]
-[#- if author.orcid -#][#- set author_opts = 'orcid=' ~ author.orcid -#][#- endif -#]
-[#- if author.deceased -#][#- set author_opts = author_opts ~ (',' if author_opts else '') ~ 'deceased' -#][#- endif -#]
-[#- if author.facebook -#][#- set author_opts = author_opts ~ (',' if author_opts else '') ~ 'facebook=' ~ author.facebook -#][#- endif -#]
-[#- if author.linkedin -#][#- set author_opts = author_opts ~ (',' if author_opts else '') ~ 'linkedin=' ~ author.linkedin -#][#- endif -#]
-[#- if author.twitter -#][#- set author_opts = author_opts ~ (',' if author_opts else '') ~ 'twitter=' ~ author.twitter -#][#- endif -#]
+[#- set author_opts = [
+  ('orcid=' ~ author.orcid) if author.orcid,
+  'deceased' if author.deceased,
+  ('facebook=' ~ author.facebook) if author.facebook,
+  ('linkedin=' ~ author.linkedin) if author.linkedin,
+  ('twitter=' ~ author.twitter) if author.twitter
+] | select | join(',') -#]
 %% Two CAS-only shapes here. The trailing [orcid=...] group: elsarticle's \author
 %% takes only the affiliation label, so a second group prints as literal text.
 %% The marks: elsarticle wants \corref/\fnref INSIDE the name group, not after.
 [# if is_els #]
-\author[[- author.affiliations | join(",", "index") -]]{[- esc(author.name) -][# if author.corresponding #]\corref{[-corp-][-loop.index-]}[# endif #][# if author.note #]\fnref{[-fnp-][-loop.index-]}[# endif #][# if author.equal_contributor and has_equal #]\fnref{[-fnp-][-eq_fnmark-]}[# endif #]}
+\author[[- author.affiliations | join(",", "index") -]]{[- esc(author.name) -][# if author.corresponding #]\corref{[-corp-]1}[# endif #][# if author.note #]\fnref{[-fnp-][-loop.index-]}[# endif #][# if author.equal_contributor and has_equal #]\fnref{[-fnp-][-eq_fnmark-]}[# endif #]}
 [# else #]
 \author[[- author.affiliations | join(",", "index") -]]{[- esc(author.name) -]}[# if author_opts #][[- author_opts -]][# endif #]
 [# if author.corresponding #]
-\cormark[[-loop.index-]]
+\cormark[1]
 [# endif #]
 [# if author.note #]
 \fnmark[[-loop.index-]]
@@ -227,7 +217,7 @@
 \ead[url]{[-author.url-]}
 [# endif #]
 [# if author.roles and not is_els #]
-\credit{[# for role in author.roles #][- esc(role) -][# if not loop.last #], [# endif #][# endfor #]}
+\credit{[- esc(author.roles | join(", ")) -]}
 [# endif #]
 [# endfor #]
 
@@ -245,10 +235,10 @@
             country={[- esc(affiliation.country) -]}[# endif #]}
 [# endfor #]
 
-[# for author in doc.authors #]
-[# if author.corresponding #]
-\cortext[[-corp-][-loop.index-]]{Corresponding author}
+[# if doc.authors | selectattr("corresponding") | list | length #]
+\cortext[[-corp-]1]{Corresponding author}
 [# endif #]
+[# for author in doc.authors #]
 [# if author.note #]
 \fntext[[-fnp-][-loop.index-]]{[- esc(author.note) -]}
 [# endif #]
@@ -308,8 +298,8 @@
 %% come from the BUILT-IN `tags` and must sit INSIDE the environment.
 %% elsarticle's \JEL is an argument-less SWITCH; cas-common's takes a group.
 [# if doc.keywords or doc.tags #]
-[# set kw_line #][# for kw in doc.keywords or [] #][- esctext(kw) -][# if not loop.last #] \sep [# endif #][# endfor #][# endset #]
-[# set jel_codes #][# for code in doc.tags or [] #][- esc(code) -][# if not loop.last #]; [# endif #][# endfor #][# endset #]
+[# set kw_line = esctext((doc.keywords or []) | join(" \\sep ")) #]
+[# set jel_codes = esc((doc.tags or []) | join("; ")) #]
 [# set kw_env = 'keyword' if is_els else 'keywords' #]
 \begin{[-kw_env-]}
 [# if doc.keywords #][-kw_line-]
@@ -320,7 +310,7 @@
 %% PDF metadata from MyST's title and authors, none named when double-blind. CAS
 %% titles it by its subtitle and corrupts \infoauthors (what its \maketitle uses);
 %% elsarticle's author list ends "; " and refills an empty pdfauthor via \Hy@author.
-\hypersetup{pdftitle={[-full_title-]},pdfauthor={[# if options.blind != 'double' #][# for author in named_authors #][- esc(author.name) -][# if not loop.last #], [# endif #][# endfor #][# endif #]}}
+\hypersetup{pdftitle={[-full_title-]},pdfauthor={[# if options.blind != 'double' #][- esc(named_authors | join(", ", "name")) -][# endif #]}}
 [# if is_els #]
 \makeatletter\gdef\Hy@author{}\makeatother
 [# else #]

@@ -3,8 +3,8 @@
 Only the CAS bundle is patched. The elsarticle files at the repository root
 (`elsarticle.cls` and its three `.bst` files) carry **no patches**: they are
 generated verbatim from `original/elsarticle.zip` by `latex elsarticle.ins`, and
-check F in `scripts/verify-upstream.sh` regenerates them on every CI run to prove
-it. See [`original/README.md`](original/README.md) for why the two classes have
+check F in `scripts/verify-upstream.sh` regenerates them to prove it wherever
+`latex` is installed: locally, and monthly in `upstream-drift.yml`. See [`original/README.md`](original/README.md) for why the two classes have
 different provenance.
 
 ## CAS
@@ -47,7 +47,7 @@ output. Do not re-extract.
 |---|---|
 | File header comment changed from `cas-sc.cls` to `cas-dc.cls` | Upstream copy-paste bug. |
 | LPPL version reference `1.2` -> `1.3c` | Matches the actual license in `manifest.txt` and the `cas-sc.cls` declaration. The upstream `cas-dc.cls` is the only file in the bundle with the wrong LPPL version. |
-| `pdfcreator={LaTeX3; cas-sc.cls; hyperref.sty}` -> `pdfcreator={LaTeX3; cas-dc.cls; hyperref.sty}` | Upstream copy-paste bug; the double-column class names the single-column class in its PDF metadata. |
+| `pdfcreator={LaTeX3; cas-sc.cls; hyperref.sty}` -> `pdfcreator={LaTeX3; cas-dc.cls; hyperref.sty}` | Upstream copy-paste bug; the double-column class's PDF metadata gives the single-column class as creator. |
 | `pdfproducer={pdfTeX;}` -> `pdfproducer={}` | Same as `cas-sc.cls`; the engine is XeLaTeX, not pdfTeX. |
 | Section comment `% Specific to Single Column` -> `% Specific to Double Column` | Upstream copy-paste bug inside the double-column class. |
 | `stix` loaded only under pdfTeX | Same patch and reason as in `cas-sc.cls`. |
@@ -61,7 +61,7 @@ output. Do not re-extract.
 | `Abstract` environment: `\hss` added after `\box \g_stm_key_box` inside `\hbox_to_wd:nn { \z@ }` | The keyword box is set in a zero-width box so it overlaps the abstract column. Without `\hss` to absorb its width, TeX reports every title page with keywords as overfull by a quarter of the text width (117pt single column, 123.6pt double) although nothing protrudes. That warning buried real overflows in the compile log. The output is unchanged. |
 | Two `\tl_set:Nn` -> `\tl_set:Nx` in the `fig` and `tbl` position-key dispatchers | The right-hand side `\l_keys_key_tl` is itself a control sequence whose value must be fully expanded for the dispatcher to store a string; `Nn` preserves the macro token, `Nx` expands it. Upstream uses `Nn`, which fails for nontrivial position values. |
 | Stray `\l_fig_pos_tl` in the table key dispatcher renamed to `\l_tbl_pos_tl` | Upstream copy-paste bug; the table dispatcher was writing into the figure position variable, so table positions would leak into the most recent figure. |
-| `\printorcid` body wrapped in `\seq_if_empty:NF \g_stm_orcid_seq` (and the trailing space after `\c_space_token` dropped, which expl3 ignores) | Upstream emits the `orcid(s):` first-page footnote label unconditionally, so a paper in which no author has an ORCID prints a footnote reading exactly `orcid(s):` with nothing after it. Verified 2026-08-28 by building a two-author paper with no ORCID field. The sibling `\printcredits` already guards itself the same way, and `\printemails` and `\printurls` guard on an `\int_compare:`, so the omission is specific to `\printorcid` rather than a house style. |
+| `\printorcid` body wrapped in `\seq_if_empty:NF \g_stm_orcid_seq` (and the trailing space after `\c_space_token` dropped, which expl3 ignores) | Upstream emits the `orcid(s):` first-page footnote label unconditionally, so a paper without any ORCID prints a footnote reading exactly `orcid(s):` with nothing after it. Verified 2026-08-28 by building a two-author paper with no ORCID field. The sibling `\printcredits` already guards itself the same way, and `\printemails` and `\printurls` guard on an `\int_compare:`, so the omission is specific to `\printorcid` rather than a house style. |
 
 ## Verifying the patches
 
@@ -98,11 +98,3 @@ hook for a post-load overlay to redefine the `vbox_unpack_*` calls that
 appear at preamble time. Replacing the file at root is the only
 mechanism that intercepts these calls early enough.
 
-If Elsevier publishes a corrected upstream bundle, regenerate this file
-list by running:
-
-```bash
-diff -u /tmp/cas_check/els-cas-templates/cas-common.sty cas-common.sty > .patches/cas-common.diff
-```
-
-and update this document.

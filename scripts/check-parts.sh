@@ -15,7 +15,8 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # Build one fixture page against template $1 into a fresh directory, left in
-# WORK. Every fixture exports CAS to out/cas.tex and elsarticle to out/els.tex.
+# WORK. Every fixture exports CAS to out/cas.tex and elsarticle to out/els.tex,
+# both with class_options, which the byline fixture checks.
 build_fixture() {
   local root=$1 front=$2 body=$3
   WORK=$(mktemp -d)
@@ -26,8 +27,8 @@ authors:
   - name: Pat Probe
 $front
 exports:
-  - {format: tex, template: $root, output: out/cas.tex}
-  - {format: tex, template: $root, document_class: elsarticle, output: out/els.tex}
+  - {format: tex, template: $root, class_options: final, output: out/cas.tex}
+  - {format: tex, template: $root, class_options: final, document_class: elsarticle, output: out/els.tex}
 ---
 
 $body
@@ -75,6 +76,13 @@ check_absent() {
     if grep -qF -- "$pat" <<<"$body"; then bad "$label: emitted with no content: $pat"; return; fi
   done
   ok "$label"
+}
+
+# Exactly $3 lines must hold the fixed string $4.
+check_count() {
+  local n
+  n=$(strip_comments "$1" | grep -cF -- "$4")
+  if [ "$n" -eq "$3" ]; then ok "$2"; else bad "$2: $n line(s) with $4, not $3"; fi
 }
 
 # Build a fixture against template $1 and run check $5 on both classes' output.
@@ -172,7 +180,7 @@ none_checks() {
 
 check_none() { run_fixture "$1" 'no parts' '' $'# Body\n\nText.' none_checks; }
 
-# A dedication with no title note takes the first title-note slot alone.
+# A dedication without a title note takes the first title-note slot alone.
 dedication_only_checks() {
   local tn='' mark='\tnotemark[1]'
   [ "$2" = els ] && { tn=tn; mark='\tnoteref{tn1}'; }
@@ -183,7 +191,7 @@ check_dedication_only() {
   run_fixture "$1" 'dedication alone' 'dedication: LONEDEDICATION to a reader.' $'# Body\n\nText.' dedication_only_checks
 }
 
-# Pins MyST behaviour that README "Document Parts" warns about: with no explicit
+# The MyST behavior that README "Document Parts" warns about: without an explicit
 # summary, a closing body section titled "Summary" moves to the front.
 implicit_checks() {
   check_order "$1" "a body section titled Summary moves to the front ($2)" \
@@ -230,8 +238,28 @@ check_epigraph_plain() {
     $'# Body\n\nText.' epigraph_plain_checks
 }
 
+# The classes draw a corresponding mark only for the first few numbers, so a mark
+# numbered by author position vanishes for later authors. All share mark 1.
+FRONT_BYLINE='  - name: Cora Second
+    corresponding: true
+  - name: Dan Third
+  - name: Cory Fourth
+    corresponding: true'
+
+byline_checks() {
+  local class='cas-sc' mark='\cormark[1]' text='\cortext[1]'
+  [ "$2" = els ] && { class=elsarticle; mark='\corref{cor1}'; text='\cortext[cor1]'; }
+  check_count "$1" "class_options reach the class ($2)" 1 ",final]{$class}"
+  check_count "$1" "every corresponding author carries the shared mark ($2)" 2 "$mark"
+  check_count "$1" "one corresponding-author note, on the shared mark ($2)" 1 "$text"
+  check_count "$1" "no second corresponding-author note ($2)" 1 '\cortext['
+}
+
+check_byline() { run_fixture "$1" 'byline' "$FRONT_BYLINE" $'# Body\n\nText.' byline_checks; }
+
 run_checks() {
   check_all "$1"
+  check_byline "$1"
   check_epigraph_block "$1"
   check_epigraph_plain "$1"
   check_block "$1"
@@ -271,6 +299,10 @@ do_self_test() {
     perl -0pi -e 's/\Qset ded_n = 2 if has_funds else 1\E/set ded_n = 2/'
   seed_defect 'an empty funding list still printing a title note' 'no furniture' check_none template.tex \
     perl -0pi -e 's/\Qset has_funds = funds | length > 0\E/set has_funds = true/'
+  seed_defect 'class_options dropped for CAS' 'class_options reach the class (cas)' check_byline template.tex \
+    perl -0pi -e 's/\Q[-extra-]]{[- '"'"'cas-dc'"'"'\E/]{[- '"'"'cas-dc'"'"'/'
+  seed_defect 'corresponding marks numbered by author position' 'carries the shared mark (cas)' check_byline template.tex \
+    perl -0pi -e 's/\Q\cormark[1]\E/\\cormark[[-loop.index-]]/'
   # elsarticle has no \printcredits to order against, so the body itself must
   # anchor its declarations. The seed misplaces them for elsarticle alone.
   seed_defect 'elsarticle declarations printed before the body' 'before the references (els)' check_all template.tex \

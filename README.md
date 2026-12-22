@@ -21,7 +21,7 @@ A MyST Markdown template for Elsevier journal articles, covering both the CAS (C
 - **Rich metadata**: ORCID, email, CRediT contributor roles, affiliations
 - **Elsevier features**: Research highlights, graphical abstracts, keywords
 - **Extended author metadata**: Equal contributors, author notes, deceased markers, social links (Twitter)
-- **Title features**: Main title, subtitle, title footnotes, general notes
+- **Title features**: Main title, subtitle, title footnotes (funding, dedication)
 - **Full MyST support**: Math, proofs, theorems, admonitions, cross-references, tables, figures
 - **Multiple exports**: Generate PDFs in different formats from a single source
 
@@ -29,7 +29,7 @@ A MyST Markdown template for Elsevier journal articles, covering both the CAS (C
 
 - **MyST Markdown**: `mystmd >= 1.6` (install via `pip install 'mystmd>=1.6'` or `npm install -g mystmd@^1.6`). Tested against `1.15.0`, the version CI installs. Changing this version means re-running the probes in "Known upstream limitations".
 - **LaTeX Distribution**: TeX Live 2022 or later, or MiKTeX 22.1 or later, with a current `l3kernel`. Required for PDF export.
-- **XeLaTeX or LuaLaTeX**: Required for Unicode support and the `stix` / `charis` fonts the CAS classes load. `pdflatex` will emit a warning and silently lose Unicode characters.
+- **XeLaTeX or LuaLaTeX**: Required for Unicode support. `pdflatex` will emit a warning and silently lose Unicode characters.
 - **Python**: 3.9 or later (if installing via `pip`).
 - **Node.js**: 22 or later (if installing via `npm`), the minimum for current mystmd.
 
@@ -385,11 +385,11 @@ CI installs no TeX. It renders every export to `.tex` and checks the committed P
 | `check-escaping.sh` + `--self-test` | The escaping was documented and never asserted for six releases, during which `title` was raw. |
 | Compile-log grep | latexmk's exit code is not enough: mystmd prints "Exported PDF" and copies the file after xelatex exits non-zero. `^!` is TeX's fatal-error convention; undefined references and citations are only warnings but render as `?`. natbib prefixes its warnings `Package natbib Warning:`, not `LaTeX Warning:`, so the pattern matches the bare `Warning: Citation` form. |
 | Compile-log `Overfull \hbox` | Every sample compiles with no overfull box, so a new one is text running past its line: into the gutter in two columns, over the next column's text when it is code. Before 1.5.0 the Python sample overprinted Table 1's header by 116pt and still passed every gate. The template wraps code (fvextra), allows emergency stretch, and lets table cells hyphenate their first word; `PATCHES.md` covers the CAS title box's spurious warning. |
-| `check-content.sh` STIX fonts | CAS loads the `stix` font package wherever it is installed, and that package targets pdfLaTeX: under MyST's XeLaTeX its math prints minus as `*` and drops `\nabla`. A machine without `stix` never shows it: the samples built clean locally and garbled on GitHub's runner. `PATCHES.md` limits `stix` to pdfTeX; the check fails on a STIX font in any export. |
+| `check-content.sh` STIX fonts | Elsevier's CAS loads the `stix` font package wherever it is installed, and that package targets pdfLaTeX: under MyST's XeLaTeX its math prints minus as `*` and drops `\nabla`. A machine without `stix` never shows it: the samples built clean locally and garbled on GitHub's runner. `PATCHES.md` limits `stix` to pdfTeX; the check fails on a STIX font in any export. |
 | `check-content.sh` PDF metadata | The PDF's Title and Author fields do not appear on any page, so nothing else looks at them. CAS titled every PDF by its subtitle and wrote U+2C20 after the author names (its raw `, ` separator read as UTF-16), or no author when a graphical-abstract page came first; elsarticle ended the list in `; ` and named the authors in a double-blind export. The template now sets both fields from the frontmatter, and the check compares each PDF with the sample's `title`, `subtitle`, `authors` and each export's `blind`. |
 | `check-content.sh` title-note marks | elsarticle's `\title` prints its title-note mark only the first time the title is set, and the graphical-abstract and highlights pages set it first. The title page then lost its mark with no warning. We find the mark's page in the PDF text. |
 | bibtex gate on `build.stdout.log` | mystmd deletes the `.blg` with the other aux files. A positive control requires `This is BibTeX` in the log, so the gate cannot pass by bibtex never running. |
-| `Template render error` / `TypeError` / `Unhandled TEX conversion` on `build.stdout.log` | A jtex failure happens before LaTeX runs, so no compile log exists to grep. mystmd prints "Exported TeX", *then* the error, then exits 0, leaving the previous PDF on disk with a stale mtime, which every later gate then "verifies". `Unhandled TEX conversion` was originally excluded because it appeared 24 times on a healthy build; that turned out to be a real defect rather than noise. See "Raw LaTeX: which fence" below. |
+| `Template render error` / `TypeError` / `Unhandled TEX conversion` on `build.stdout.log` | A jtex failure happens before LaTeX runs, so no compile log exists to grep. mystmd prints "Exported TeX", *then* the error, then exits 0, leaving the previous PDF on disk with a stale mtime, which every later gate then "verifies". `Unhandled TEX conversion` was originally excluded because it appeared 24 times on a healthy build; that turned out to be a real defect rather than noise. See "Raw LaTeX: which fence" above. |
 | `check-math-macros.sh` + `--self-test` | MyST writes math to the `.tex` verbatim and loads only `amsmath` and `amssymb`. Without the template's `mathtools` and `stmaryrd` lines, `\coloneqq`, `\llbracket` and `\rrbracket` are undefined: the build exits 0 and `a := b` prints as `ab`. A fixture page uses each macro in both classes and fails on any undefined control sequence. It also builds with those lines removed, and fails once MyST loads either package itself, so a line that has become dead is deleted. Where `stmaryrd` is not installed, the template defines plain `[[`/`]]` brackets; CAS with `stix` keeps its own. |
 | `check-title-gap.sh` + `--self-test` | The samples share one short abstract, so they cannot show whether the space under the CAS title block follows the longer of the abstract and the keyword column. Fixtures with a long and a short abstract in both layouts must leave the same gap, within 6pt, and at least 12pt. The self-test seeds the two past behaviors: a fixed skip, and no skip. |
 | `check-parts.sh` + `--self-test` | MyST drops an undeclared frontmatter part without a word. A part declared but never printed vanishes the same way. Fixtures write every part shared with econ-ark-myst, keypoints both as a YAML list and as a bullet-list block, and assert where each one prints in both classes; a page with no parts must omit every heading and block. Before 1.4.0 a bullet-list keypoints block came out as `\item \begin{itemize}`. The self-test seeds twelve defects into a copy of the template. |
@@ -409,64 +409,16 @@ CI installs no TeX. It renders every export to `.tex` and checks the committed P
 | `cas-sc.cls` | Single column document class (**patched**, see `PATCHES.md`) |
 | `cas-dc.cls` | Double column document class (**patched**, see `PATCHES.md`) |
 | `cas-common.sty` | Shared style definitions (**patched**, see `PATCHES.md`) |
-| `cas-model2-names.bst` | Bibliography style (author-year and numeric) |
+| `cas-model2-names.bst` | CAS bibliography style (author-year and numeric) |
+| `elsarticle.cls` | elsarticle document class, unpatched |
+| `elsarticle-harv.bst`, `elsarticle-num.bst`, `elsarticle-num-names.bst` | elsarticle bibliography styles; `citation_style` selects one of the first two |
 | `example/` | Complete working example |
 | `PATCHES.md` | Documents every modification to the upstream Elsevier files |
 | `LICENSE`, `LICENSE-CONTENT`, `LICENSE-LATEX` | MIT for code, CC-BY-4.0 for prose, LPPL-1.3c for class files |
 
 ## Supported LaTeX Packages and Environments
 
-The template includes comprehensive package support for scientific writing:
-
-### Mathematics (amsmath, mathtools)
-- `align`, `align*`, `alignat`, `flalign` - Aligned equations
-- `gather`, `gather*` - Centered equation groups
-- `multline`, `multline*` - Multi-line equations
-- `subequations` - Equation sub-numbering
-- `pmatrix`, `bmatrix`, `vmatrix`, `Vmatrix` - Matrix brackets
-- `pmatrix*`, `bmatrix*`, `vmatrix*`, `Vmatrix*` - Matrix brackets with alignment (mathtools)
-
-### Figures (graphicx, caption, subcaption, wrapfig, rotating)
-- `figure`, `figure*` - Standard figures
-- `subfigure` - Sub-figures with individual captions
-- `wrapfigure` - Text-wrapped figures
-- `sidewaysfigure` - Rotated full-page figures
-
-### Tables (array, booktabs, tabularx, longtable, threeparttable)
-- `table`, `table*` - Standard tables
-- `tabular` - Basic table environment
-- `tabularx` - Tables with auto-width columns
-- `longtable` - Multi-page tables
-- `threeparttable` + `tablenotes` - Tables with footnotes
-- `sidewaystable` - Rotated full-page tables
-
-### Lists (enumitem)
-- `enumerate` - Numbered lists
-- `itemize` - Bulleted lists
-- `description` - Description lists
-
-### Quotations (csquotes)
-- `quote`, `quotation` - Standard quote blocks
-- `displayquote` - Enhanced quotations with attribution
-
-### Algorithms (algorithm, algorithmicx)
-- `algorithm` - Algorithm float environment
-- `algorithmic` - Algorithm pseudocode (via algpseudocode)
-
-### Page Layout (changepage, pdflscape)
-- `adjustwidth` - Adjust margins
-- `landscape` - Landscape page orientation
-- `minipage`, `center`, `centering` - Layout control
-
-### Boxes (adjustbox)
-- `adjustbox` - Scale, trim, and adjust content
-
-### Additional Packages
-- `hyperref` - Hyperlinks and PDF metadata
-- `xcolor`, `colortbl` - Colors in text and tables
-- `multirow`, `makecell` - Complex table cells
-- `natbib` - Citation management
-- `csquotes` - Context-sensitive quotation marks
+The `packages:` list in `template.yml` names every package loaded by the classes or the template; some load only under one class, option or engine. MyST adds the packages for its own output. Raw LaTeX that needs any other package, such as `threeparttable`, `longtable`, `tabularx`, `rotating` or `subcaption`, fails on an undefined environment unless that package is loaded as well.
 
 ## Example
 

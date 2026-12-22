@@ -26,9 +26,9 @@ tags:
   - two-column
   - cas
   - elsarticle
-# MyST's seven known parts plus `declaration`, the same set as econ-ark-myst.
-# A part with no Elsevier slot goes in the body as ordinary content.
-# See README.md "Document Parts".
+# MyST's seven known parts, `declaration` and two Elsevier parts, the same ten as
+# econ-ark-myst. A part without an Elsevier slot goes in the body as ordinary
+# content. See README.md "Document Parts".
 parts:
   - id: abstract
     description: >
@@ -62,7 +62,7 @@ parts:
       are set.
   - id: epigraph
     description: >
-      Epigraph, printed as a quote after the dedication and before the first
+      Epigraph, printed as a quote after the summary and before the first
       heading, the quotation in small italics. End it with the citation as its
       own paragraph opening with `---`; that line is set upright, flush right.
   - id: biography
@@ -143,9 +143,8 @@ doc:
       have no equivalent. MyST built-in; no custom option needed.
   - id: keywords
     description: >
-      Article keywords (typically 3-6), joined with \\sep in LaTeX. Escaped
-      per item, not after joining, so the separator survives; `&`, `%` and `#`
-      are escaped and mathematics such as $\\alpha$-mixing is preserved.
+      Article keywords (typically 3-6), joined with \\sep in LaTeX. `&`, `%`
+      and `#` are escaped; mathematics such as $\\alpha$-mixing is preserved.
   - id: bibliography
     description: |
       Path(s) to BibTeX bibliography files.
@@ -186,8 +185,7 @@ options:
     type: boolean
     title: Review Mode
     description: >
-      Double line spacing for review copies. elsarticle only; ignored when
-      document_class is `cas`.
+      Double line spacing for review copies, in both classes.
     default: false
   - id: blind
     type: choice
