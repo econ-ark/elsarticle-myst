@@ -60,8 +60,8 @@ generated `elsarticle.cls` is byte-identical to the one in TeX Live.
 
 ### Why CTAN and not Elsevier
 
-Elsevier's own instructions page serves elsarticle **3.4** (2024-04-04), which
-CTAN superseded with 3.5. The difference is substantive, not cosmetic: 3.5
+Elsevier's own instructions page still serves elsarticle **3.4** (2024-04-04) as
+of 2026-12-22; CTAN superseded it with 3.5. The difference is substantive, not cosmetic: 3.5
 renames `\newcounter{author}` to `\newcounter{elsarticle@author}`, fixing a
 clash on a very generic counter name, and removes the "Preprint submitted to
 ..." line at Elsevier's own instruction (recorded in the class source, dated
@@ -71,7 +71,7 @@ CTAN is therefore the anchor for **both** classes, which also means one
 mechanism verifies both:
 
 - For elsarticle, CTAN is where the maintainer uploads. It is simply upstream.
-- For CAS, Elsevier publishes and CTAN mirrors. Verified 2026-08-26: the two
+- For CAS, Elsevier publishes and CTAN mirrors. Verified 2026-12-22: the two
   zips are byte-identical, so anchoring on CTAN loses nothing.
 - CTAN URLs are stable and versioned, and its JSON API reports the version
   directly, so drift is detectable without downloading megabytes. Elsevier's
@@ -126,13 +126,13 @@ old bytes would be a false alarm, and a monthly job that cries wolf gets ignored
 so E2 tries three mirrors and reports a mismatch only if every mirror that
 answered disagrees. The three outcomes are distinct on purpose:
 
-| Outcome | Verdict | Reasoning |
+| Outcome | Result | Reasoning |
 |---|---|---|
 | Some mirror matches | `ok` | One stale mirror is skew, not drift. |
 | No mirror answers | `warn`, build still passes | Nothing was verified and nothing was contradicted; E1 already answered the drift question from `ctan.org`. |
 | Every mirror that answered disagrees | `FAIL` | Same version from E1 but different bytes is a re-roll or worse. |
 
-`warn` deliberately avoids the word "skip", which is what CI greps for to catch a
+`warn` deliberately avoids the word "skip", because CI greps for "skip" to catch a
 check that silently did not run.
 
 The checker carries its own rejection test. `--self-test` copies the tree, seeds
