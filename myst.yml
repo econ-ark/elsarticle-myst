@@ -97,5 +97,8 @@ project:
 
 site:
   title: Elsevier CAS MyST Template
-  template: article-theme
+  # article-theme 2.1.1, the version "article-theme" resolves to, cannot build a
+  # static site: its renderer stops at "/objects.inv: 404". This is 1.4.1. Go back
+  # to "article-theme" once a release includes jupyter-book/myst-theme#1030.
+  template: https://github.com/myst-templates/article-theme/archive/4acce1eba558b301c2aadca99a7804aa6e294e1e.zip
   nav: []
