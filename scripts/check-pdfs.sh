@@ -103,5 +103,6 @@ build
 check_compile_logs
 check_build_log
 run_gates
+echo 'note  before committing, read what changed in the PDFs: scripts/check-content.sh --diff'
 verdict "$fail" 'the PDFs rebuild cleanly and pass every TeX-dependent gate.' \
-  'see above. If only snapshots differ on purpose, re-record with scripts/check-content.sh --update.'
+  'see above.'

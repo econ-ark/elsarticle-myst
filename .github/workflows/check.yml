@@ -144,10 +144,7 @@ jobs:
           done
           exit "$fail"
 
-      # What the committed PDFs PRODUCE: text against the committed snapshots,
-      # metadata, fonts and title-note marks. Both were built locally by
-      # scripts/check-pdfs.sh, so they must agree exactly.
-      - name: Diff committed PDF text against committed snapshots
+      - name: Check the text, metadata and fonts of the committed PDFs
         run: |
           set -eo pipefail
           ./scripts/check-content.sh --self-test

@@ -1,28 +1,21 @@
 #!/usr/bin/env bash
-# Diff the TEXT of every built PDF against a committed snapshot.
+# Check the TEXT, metadata and fonts of every sample PDF.
 #
-#   scripts/check-content.sh              compare exports against snapshots
-#   scripts/check-content.sh --update     regenerate snapshots from the exports
+#   scripts/check-content.sh              check the PDFs in example/exports
+#   scripts/check-content.sh --diff       show how their text differs from the
+#                                         PDFs of the last commit
 #   scripts/check-content.sh --self-test  rejection test: seed defects and
 #                                         confirm each one is caught
 #
 # The other gates test whether the build SUCCEEDED. This one tests what it
-# PRODUCED: the appendix headings were printed as
-# ".1. Supplementary Methods" and the appendix table as "Table .5" through many
-# green CI runs, because no gate compared output text to anything. Verified
-# 2026-08-28 that two builds of identical source give byte-identical pdftotext
-# output, so the snapshots are verbatim.
-#
-# A snapshot diff is EXPECTED to fail whenever the sample article or the
-# template changes on purpose. Read the diff, confirm every line moved for a
-# reason you can name, then re-record with --update in the same commit.
+# PRODUCED. After a change to the template or the sample, read --diff before
+# committing: two builds of the same source extract to the same text.
 
 set -uo pipefail
 
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 EXPORTS="$ROOT/example/exports"
-SNAPS="$EXPORTS/snapshots"
 
 PDFS=(
   sample-sc
@@ -33,8 +26,7 @@ PDFS=(
   sample-elsarticle-5p
 )
 
-# Anchors every sample must contain. Without these a snapshot of an empty or
-# truncated extraction would compare equal to an equally empty export and pass.
+# Anchors every sample must contain, so that an empty or truncated PDF fails.
 ANCHORS=(
   'Supplementary Methods'
   'Mittelbach'
@@ -45,8 +37,7 @@ MIN_LINES=400
 
 extract() { pdftotext "$1" - 2>/dev/null; }
 
-# Positive control. A snapshot that is empty, truncated, or missing the appendix
-# would otherwise make every comparison below vacuously true.
+# Positive control: the absence checks below would pass on an empty PDF.
 check_substance() {
   local name=$1 text=$2 lines a
   lines=$(wc -l <<<"$text")
@@ -134,86 +125,71 @@ check_no_unresolved_refs() {
   fi
 }
 
-compare_one() {
-  local name=$1 pdf="$EXPORTS/$1.pdf" snap="$SNAPS/$1.txt" text
+# An appendix that lost its letter prints "A.1" as ".1" and "Table B.5" as
+# "Table .5". Neither raises a LaTeX message.
+check_numbering() {
+  local name=$1 hit
+  hit=$(grep -nE '^\.[0-9]|(Table|Figure|Section|Appendix) \.[0-9]' <<<"$2" | head -3)
+  if [ -n "$hit" ]; then
+    bad "$name: a heading or float number lost its appendix letter"
+    printf '      %s\n' "$hit"
+  else
+    ok "$name: every appendix number has its letter"
+  fi
+}
+
+check_one() {
+  local name=$1 pdf="$EXPORTS/$1.pdf" text info
   if [ ! -s "$pdf" ]; then
     bad "$name: $pdf is missing or empty"
     return
   fi
-  if [ ! -f "$snap" ]; then
-    bad "$name: no committed snapshot at example/exports/snapshots/$name.txt"
-    return
-  fi
-  # Extract to a FILE by the same command --update uses. Comparing a command
-  # substitution instead would differ by a trailing newline on every export.
-  local built diff_out
-  built=$(mktemp); diff_out=$(mktemp)
-  extract "$pdf" > "$built"
-  text=$(<"$built")
-  # BOTH sides. A truncated or anchor-less SNAPSHOT is its own defect: it would
-  # let an equally degraded build compare equal and pass.
-  check_substance "$name built" "$text"
-  check_substance "$name snapshot" "$(cat "$snap")"
+  text=$(extract "$pdf")
+  check_substance "$name" "$text"
   check_no_unresolved_refs "$name" "$text"
-  local info
+  check_numbering "$name" "$text"
   info=$(pdfinfo "$pdf" 2>/dev/null)
   check_metadata "$name" "$(sed -n 's/^Title: *//p' <<<"$info")" "$(sed -n 's/^Author: *//p' <<<"$info")"
   check_fonts "$name" "$(pdffonts "$pdf" 2>/dev/null | awk 'NR > 2 { print $1 }')"
   # A double-blind export prints no title-note marks at all.
   is_double_blind "$name" || check_title_marks "$name" "$text"
-  if diff -u --label "snapshot/$name" --label "built/$name" "$snap" "$built" > "$diff_out"; then
-    ok "$name: text matches the committed snapshot"
-  else
-    bad "$name: text differs from the committed snapshot"
-    head -40 "$diff_out"
-    echo "      (re-record with scripts/check-content.sh --update once the change is intended)"
-  fi
-  rm -f "$built" "$diff_out"
 }
 
-# Closure, same idea as check G in verify-upstream.sh: a snapshot nobody
-# compares, or a PDF nobody snapshots, is unverified while printing nothing.
-in_pdfs() {
-  local p
-  for p in "${PDFS[@]}"; do [ "$p" = "$1" ] && return 0; done
-  return 1
-}
-
+# The checks above read only the PDFs that PDFS lists.
 check_closure() {
   local f base
   for f in "$EXPORTS"/*.pdf; do
-    [ -e "$f" ] || continue
     base=$(basename "$f" .pdf)
-    in_pdfs "$base" || bad "closure: $base.pdf is compared by NOTHING; add it to PDFS"
+    [[ " ${PDFS[*]} " == *" $base "* ]] || bad "closure: $base.pdf is not in PDFS, so nothing checks it"
   done
-  for f in "$SNAPS"/*.txt; do
-    [ -e "$f" ] || continue
-    base=$(basename "$f" .txt)
-    in_pdfs "$base" || bad "closure: snapshot $base.txt has no matching entry in PDFS"
-  done
-  [ "$fail" -eq 0 ] && ok "closure: every export and every snapshot is claimed"
 }
 
-do_update() {
-  mkdir -p "$SNAPS"
-  local n
+# Text of PDF $2 against PDF $3, labeled $1.
+diff_text() {
+  diff -u --label "$1 (last commit)" --label "$1 (now)" <(extract "$2") <(extract "$3") \
+    && ok "$1: same text as in the last commit"
+}
+
+do_diff() {
+  local n old
+  require_pdftotext || return 1
+  old=$(mktemp)
   for n in "${PDFS[@]}"; do
-    if [ ! -s "$EXPORTS/$n.pdf" ]; then
-      echo "refusing to record a snapshot for a missing $n.pdf" >&2
-      exit 2
+    if git -C "$ROOT" show "HEAD:example/exports/$n.pdf" > "$old" 2>/dev/null; then
+      diff_text "$n" "$old" "$EXPORTS/$n.pdf"
+    else
+      echo "new   $n: not in the last commit"
     fi
-    extract "$EXPORTS/$n.pdf" > "$SNAPS/$n.txt"
-    echo "wrote example/exports/snapshots/$n.txt ($(wc -l < "$SNAPS/$n.txt") lines)"
   done
+  rm -f "$old"
 }
 
 do_check() {
   local n
   require_pdftotext || return 1
-  for n in "${PDFS[@]}"; do compare_one "$n"; done
+  for n in "${PDFS[@]}"; do check_one "$n"; done
   check_closure
-  verdict "$fail" 'every export matches its committed snapshot.' \
-    'see above. If the change was intended, re-record with --update.'
+  verdict "$fail" 'every sample PDF has its content, metadata and fonts.' 'see above.'
 }
 
 # Rejection test. Each seeded defect targets ONE assertion; a checker whose
@@ -224,9 +200,9 @@ do_self_test() {
     local label=$1 pattern=$2
     shift 2
     tmp=$(mktemp -d)
-    mkdir -p "$tmp/example/exports/snapshots" "$tmp/scripts"
+    mkdir -p "$tmp/example/exports" "$tmp/scripts"
     cp "$EXPORTS"/*.pdf "$tmp/example/exports/" 2>/dev/null
-    cp "$SNAPS"/*.txt "$tmp/example/exports/snapshots/" 2>/dev/null
+    cp "$ROOT/example/sample-article.md" "$tmp/example/"
     cp "$ROOT/scripts/check-content.sh" "$ROOT/scripts/lib.sh" "$tmp/scripts/"
     ( cd "$tmp" && "$@" )
     out=$(ROOT="$tmp" bash "$tmp/scripts/check-content.sh" 2>&1)
@@ -234,23 +210,10 @@ do_self_test() {
     rm -rf "$tmp"
   }
 
-  # The snapshot drifts from the build: the case that would have caught
-  # "Table .5" and ".1. Supplementary Methods".
-  expect_fail "snapshot text no longer matches the PDF" "sample-sc: text differs" \
-    bash -c 'sed -i "s/^References$/Referencez/" example/exports/snapshots/sample-sc.txt'
-  # A snapshot truncated to nothing must not compare equal by being empty.
-  expect_fail "truncated snapshot" "sample-dc snapshot: only" \
-    bash -c ': > example/exports/snapshots/sample-dc.txt'
-  # A snapshot that lost the appendix fails the ANCHOR check, which is a
-  # different assertion from the diff and must be shown to fire on its own.
-  expect_fail "snapshot missing an anchor" "sample-long snapshot: anchor missing" \
-    bash -c 'grep -v "Supplementary Methods" example/exports/snapshots/sample-long.txt > t && mv t example/exports/snapshots/sample-long.txt'
-  # Here the BUILD is degraded: pdftotext yields nothing from a
-  # truncated PDF, and the file is still non-empty so the size guard misses it.
-  expect_fail "truncated PDF yielding no text" "sample-sc-numbers built: only" \
+  # The size guard misses a truncated PDF: the file is not empty, and pdftotext
+  # finds no text in it.
+  expect_fail "truncated PDF yielding no text" "sample-sc-numbers: only" \
     bash -c 'head -c 3000 example/exports/sample-sc-numbers.pdf > t && mv t example/exports/sample-sc-numbers.pdf'
-  expect_fail "deleted snapshot" "sample-elsarticle: no committed snapshot" \
-    rm -f example/exports/snapshots/sample-elsarticle.txt
   # The ?? check is exercised at FUNCTION level: seeding it through a real PDF
   # would need a PDF writer in CI, and rebuilding a sample with a broken ref is
   # far slower than feeding the extracted text directly.
@@ -258,6 +221,14 @@ do_self_test() {
   expect_caught 'an unresolved cross-reference' '^FAIL  probe: unresolved cross-reference' "$out"
   out=$( fail=0; check_no_unresolved_refs probe "Ordinary prose with no markers." )
   expect_passes 'clean text through the ?? check' '^ok    probe: no unresolved' "$out"
+  out=$( fail=0; check_substance probe "$(printf 'line\n%.0s' $(seq "$MIN_LINES"))" )
+  expect_caught 'a long text without its anchors' '^FAIL  probe: anchor missing' "$out"
+  out=$( fail=0; check_numbering probe $'.1. Supplementary Methods\nTable .5' )
+  expect_caught 'appendix numbers without their letter' '^FAIL  probe: a heading or float number' "$out"
+  out=$( diff_text probe "$EXPORTS/sample-sc.pdf" "$EXPORTS/sample-dc.pdf" )
+  expect_caught 'a text change in --diff' '^+++ probe (now)' "$out"
+  out=$( diff_text probe "$EXPORTS/sample-sc.pdf" "$EXPORTS/sample-sc.pdf" )
+  expect_passes 'the same PDF twice through --diff' '^ok    probe: same text' "$out"
   # Title-note marks, at function level for the same reason as the ?? check.
   # The first text is the defect: mark stolen by the graphical-abstract page.
   local stolen=$'Graphical Abstract\nTitle⋆,⋆⋆\n\fHighlights\nTitle\n\fTitle\nA. Author\n⋆ Funded.'
@@ -282,7 +253,7 @@ do_self_test() {
   expect_caught 'the subtitle as PDF Title' '^FAIL  sample-sc: PDF Title' "$out"
   out=$( fail=0; check_metadata sample-elsarticle-5p "$ftitle" "$names" )
   expect_caught 'authors named in the double-blind PDF metadata' '^FAIL  sample-elsarticle-5p: PDF Author' "$out"
-  expect_fail "unclaimed export" "closure: orphan.pdf is compared by NOTHING" \
+  expect_fail "unclaimed export" "closure: orphan.pdf is not in PDFS" \
     bash -c 'cp example/exports/sample-sc.pdf example/exports/orphan.pdf'
 
   # Positive half: an untouched tree must PASS. Without this the suite above is

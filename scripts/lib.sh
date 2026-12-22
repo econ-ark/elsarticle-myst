@@ -36,14 +36,14 @@ check_raw_macros() {
 # no \l or \u in TeX source as an escape.
 replace_fixed() { FROM=$1 TO=$2 perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/g' "$3"; }
 
-# Command line shared by the checkers: --self-test, --update where the script
-# defines do_update, or no argument / --check.
+# Command line shared by the checkers: --self-test, --diff where the script
+# defines do_diff, or no argument / --check.
 run_cli() {
   case "${1:-}" in
     --self-test) do_self_test ;;
     ''|--check) do_check ;;
-    --update) if declare -F do_update >/dev/null; then do_update; else run_cli --usage; fi ;;
-    *) echo "usage: $0 [--check|--self-test$(declare -F do_update >/dev/null && echo '|--update')]" >&2
+    --diff) if declare -F do_diff >/dev/null; then do_diff; else run_cli --usage; fi ;;
+    *) echo "usage: $0 [--check|--self-test$(declare -F do_diff >/dev/null && echo '|--diff')]" >&2
        exit 2 ;;
   esac
 }

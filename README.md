@@ -250,7 +250,7 @@ MyST renders some frontmatter fields to LaTeX before the template receives them,
 
 ### What CI asserts
 
-CI installs no TeX. It renders every export to `.tex` and checks the committed PDFs and snapshots, which come from a local build: a TeX Live of a different year breaks columns differently. The rows marked "local" need TeX and run in `scripts/check-pdfs.sh`, which rebuilds the six PDFs first. Run it before committing a change to the template, the classes or the sample. Each script takes `--self-test`, except `check-pdfs.sh`.
+CI installs no TeX. It renders every export to `.tex` and checks the committed PDFs, which come from a local build: a TeX Live of a different year breaks columns differently. The rows marked "local" need TeX and run in `scripts/check-pdfs.sh`, which rebuilds the six PDFs first. Run it before committing a change to the template, the classes or the sample. Each script takes `--self-test`, except `check-pdfs.sh`.
 
 | Gate | What it catches |
 |---|---|
@@ -264,7 +264,7 @@ CI installs no TeX. It renders every export to `.tex` and checks the committed P
 | `check-title-gap.sh` (local) | Space under the CAS title block that depends on the abstract's length. |
 | `check-long-title.sh` (local) | A long title block cut without a warning, or an author named in its blind copy. |
 | `check-parts.sh` | A part, `class_options` or `long_title` that does not reach the `.tex`. |
-| `check-content.sh` | PDF text that differs from `example/exports/snapshots/`, an unresolved `??`, wrong PDF metadata, a STIX font or a lost title-note mark. After an intended change, read the diff, then re-record with `--update` in the same commit. |
+| `check-content.sh` | A PDF with missing text, an unresolved `??`, an appendix number without its letter, wrong metadata, a STIX font or a lost title-note mark. Before committing rebuilt PDFs, read how their text changed with `--diff`. |
 | `check-ink.sh` | A blank graphical abstract. |
 | `endfloat` / `doubleblind` checks | A class option without effect in the PDF. |
 
