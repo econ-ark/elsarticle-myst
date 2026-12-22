@@ -3,10 +3,10 @@ title: Elsevier Template (CAS and elsarticle)
 description: >
   Elsevier journal article template covering both of Elsevier's LaTeX
   classes. CAS (Complex Article Service) offers single column (cas-sc) and
-  double column (cas-dc) layouts with CRediT roles; elsarticle offers the
-  preprint and 1p/3p/5p production layouts. Both support author-year or
-  numeric citations, ORCID identifiers, research highlights, graphical
-  abstracts, and keywords.
+  double column (cas-dc) layouts with CRediT roles and ORCID links;
+  elsarticle offers the preprint and 1p/3p/5p production layouts. Both support
+  author-year or numeric citations, research highlights, graphical abstracts,
+  and keywords.
 version: 1.6.2
 license: LPPL-1.3c
 source: https://www.elsevier.com/authors/policies-and-guidelines/latex-instructions
@@ -209,21 +209,16 @@ options:
     type: string
     title: Extra Class Options
     description: >
-      Raw comma-separated options appended verbatim to \documentclass, for
-      anything without a named option above. This is deliberate: it covers
-      every remaining class option, and any Elsevier adds later, without
-      growing the template's key surface.
+      Comma-separated options appended verbatim to \documentclass, for anything
+      without a named option here.
 
       elsarticle: nopreprintline, final, times, endfloat, numafflabel,
       lefttitle, centertitle, reversenotenum.
       CAS: final.
 
-      NOT validated. Two distinct failure modes: an option the selected class
-      does not define is a LaTeX error, whereas an option whose support package
-      is missing can be a SILENT no-op. elsarticle's endfloat is the second
-      kind, guarded by \IfFileExists with an empty else-branch, so without
-      endfloat.sty it does nothing and the build still succeeds. Check the PDF,
-      not the flag. Avoid `nonatbib`: citation handling assumes natbib.
+      Not validated: LaTeX prints only a warning for an option that the class
+      does not define, and endfloat does nothing without endfloat.sty. Check the
+      PDF. Avoid `nonatbib`: citation handling assumes natbib.
   - id: columns
     type: choice
     title: Column Layout

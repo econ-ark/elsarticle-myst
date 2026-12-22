@@ -31,7 +31,10 @@ it.
 — Donald E. Knuth
 
 1. Introduction
-This document demonstrates the full integration of MyST Markdown (Cockett et al., 2024) with Elsevier’s CAS templates. MyST provides a powerful authoring experience while maintaining compatibility with traditional LaTeX journal requirements (Lamport, 1994). The template renders to PDF for cameraready submission and to HTML for the project website; author identifiers (ORCID) and persistent links (DOI) propagate through both pipelines.
+This document demonstrates MyST Markdown (Cockett et al., 2024) with
+Elsevier’s CAS and elsarticle classes. The template renders to PDF for cameraready submission and to HTML for the project website.
+Scientific publishing has traditionally relied on LaTeX (Lamport, 1994;
+Krewinkel and Winkler, 2017). MyST Markdown provides:
 ⋆ This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 ⋆⋆ To everyone who has fought a LaTeX class file at midnight.
 ∗ Corresponding author
@@ -40,28 +43,24 @@ Carroll)
 URL: https://econ-ark.org (Alan E. Lujan), https://econ.jhu.edu/people/ccarroll
 (Christopher D. Carroll)
 
-1.1. Background
-Scientific publishing has traditionally relied on LaTeX for high-quality typesetting (Krewinkel and Winkler, 2017). However, the learning curve and complexity of LaTeX can be a barrier for authors who write outside it day to day.
-MyST Markdown bridges this gap by providing:
+We know what we are, but know not what we may be.
+William Shakespeare, Hamlet
+
+One Markdown source produces both Elsevier layouts and a website.
+
 1. A familiar Markdown syntax based on CommonMark (Gruber, 2004)
-2. Rich scientific features (equations, citations, cross-references)
-3. Export to multiple formats including PDF via LaTeX
-Reproducible research workflows have become increasingly important, with
-tools like Jupyter Notebooks (Kluyver et al., 2016) enabling literate programming approaches.
+2. Equations, citations, and cross-references
+Tools like Jupyter Notebooks (Kluyver et al., 2016) enable literate programming.
 Note
-About this document: This article is both a feature reference and a
-test file for the Elsevier MyST template. Every feature shown here should
-render correctly in the web preview and in all six PDF exports, under CAS
-and elsarticle alike.
+This article is both a feature reference and a test file: every feature should
+render in the web preview and in all six PDF exports, under CAS and
+elsarticle alike.
 
 2. Typography Features
-This section demonstrates MyST Markdown typography features and how
-they render in the PDF output.
 2.1. Inline Formatting
-Standard inline formatting includes bold text, italic text, and inline code.
-You can also use strikethrough text and underlined text for special emphasis.
-For chemical formulas, use subscripts: H2 O, CO2 , C6 H12 O6 . For ordinals
-and exponents, use superscripts: the 4th of July, 1st place, x2 + y2 = r2 .
+Inline formatting includes bold text, italic text, inline code, strikethrough
+text, and underlined text.
+Subscripts set H2 O, and superscripts the 4th of July.
 2.2. Line Breaks
 The world’s shortest poem demonstrates line breaks:
 Fleas
@@ -69,74 +68,36 @@ Adam
 Had ’em.
 —Strickland Gillilan
 2.3. Quotations
-Block quotes are useful for highlighting important passages:
+A block quote, a pull quote, and an epigraph:
+2.4. Definition Lists
+CAS Complex Article Service, the Elsevier workflow the cas-sc and cas-dc
+classes target
+The purpose of computing is insight, not numbers.
+Richard W. Hamming, Numerical Methods for Scientists and Engineers
 
 2
 
-We know what we are, but know not what we may be.
-William Shakespeare, Hamlet
-
-The important thing is not to stop questioning. Curiosity has its
-own reason for existing.
-
-2.4. Definition Lists
-MyST supports definition lists for glossaries or term explanations:
-MyST Markedly Structured Text, a markdown flavor for scientific writing
-LaTeX A document preparation system for high-quality typesetting
-jtex A Jinja-based templating system for LaTeX documents
-CAS Complex Article Service, the Elsevier workflow the cas-sc and cas-dc
-classes target
-2.5. Footnotes
-MyST supports footnotes1 which are automatically numbered and placed at
-the end of the document. You can have multiple footnotes2 throughout your
-text.
+2.5. Footnotes
+MyST supports footnotes1 .
 2.6. Task Lists
-Task lists can track progress (rendered as bullet points in LaTeX):
+Task lists render as bullet points in LaTeX:
 ■ Create template structure
-■ Add typography examples
-■ Add math demonstrations
-■ Add proof environments
 □ Submit to journal
-□ Celebrate publication!
-1 This is a footnote demonstrating the feature. Footnotes can contain formatted text and
-even code.
-2 Another footnote with additional information. Footnotes are essential for academic writing.
-
-In the middle of diﬀiculty lies opportunity.
-Albert Einstein
-
-3
-
-3. Mathematical Content
-The templates support full LaTeX math with custom macros defined in
-frontmatter.
+3. Mathematical Content
 3.1. Inline Mathematics
-Inline math like E = mc2 or E[X] = µ sets in running text without extra
-markup. Using our custom macros: for x ∈ R, we have Var(X) = E[X 2 ] −
-(E[X])2 and Cov(X, Y ) = E[XY ] − E[X] E[Y ].
+Inline math can use macros defined in the frontmatter: for x ∈ R, we have
+Var(X) = E[X 2 ] − (E[X])2 and Cov(X, Y ) = E[XY ] − E[X] E[Y ].
 3.2. Display Equations
-The quadratic formula:
-√
-
-b2 − 4ac
-2a
 Maxwell’s equations in differential form:
-x=
-
-−b ±
-
 ρ
 ε0
 ∇·B=0
 ∂B
 ∇×E=−
 ∂t
-
-(1)
-
 ∇·E=
 
-(2)
+(1)
 
 ∂E
 ∂t
@@ -147,8 +108,10 @@ maximizing action a⋆ (s) = argmaxa {R(s, a) + γ s′ P (s′ |s, a)V (s′ )}
 (
 )
 X
-P (s′ |s, a)V (s′ )
-(3)
+′
+′
+P (s |s, a)V (s )
+(2)
 V (s) = max R(s, a) + γ
 ∇ × B = µ 0 J + µ 0 ε0
 
@@ -156,31 +119,20 @@ a
 
 s′
 
-Equations can be cross-referenced: see (1) for the quadratic formula and (2)
-for Maxwell’s equations.
+Cross-references reach equations ((1), (2)) and sections (Introduction).
 4. Proofs and Theorems
-MyST supports formal mathematical environments using proof directives.
-These are essential for mathematical and theoretical papers.
-
-4
-
-4.1. Definitions
 Definition 4.1 (Convergent Sequence). A sequence (an ) in R is said to be
 convergent if there exists a number L ∈ R such that for every ε > 0, there exists
 N ∈ N such that for all n > N :
 |an − L| < ε
-
-(4)
-
 We write limn→∞ an = L.
-Definition 4.2 (Continuous Function). A function f : R → R is continuous at
-a point c if for every ε > 0, there exists δ > 0 such that:
-|x − c| < δ =⇒ |f (x) − f (c)| < ε
+1 Footnotes can contain formatted text and even code.
 
-(5)
+3
 
-4.2. Theorems
-Theorem 4.1 (Squeeze Theorem). Let (an ), (bn ), and (cn ) be sequences such
+(3)
+
+Theorem 4.1 (Squeeze Theorem). Let (an ), (bn ), and (cn ) be sequences such
 that an ≤ bn ≤ cn for all n ≥ N0 . If
 lim an = lim cn = L
 
@@ -188,17 +140,9 @@ n→∞
 
 n→∞
 
-(6)
+(4)
 
 then limn→∞ bn = L.
-Theorem 4.2 (Fundamental Theorem
-R x of Calculus). Let f be continuous on
-[a, b] and let F be defined by F (x) = a f (t) dt. Then:
-1. F is continuous on [a, b]
-2. F is differentiable on (a, b) and F ′ (x) = f (x)
-Rb
-3. a f (x) dx = F (b) − F (a)
-4.3. Proofs
 Proof. Proof of Theorem 4.1. Fix a number ε > 0. Since an → L and cn → L,
 there exist N1 , N2 ∈ N such that:
 • |an − L| < ε for all n > N1
@@ -206,17 +150,13 @@ there exist N1 , N2 ∈ N such that:
 Let N = max{N0 , N1 , N2 }. For n > N , we have:
 L − ε < a n ≤ bn ≤ c n < L + ε
 
-(7)
+(5)
 
 Thus |bn − L| < ε, completing the proof.
-4.4. Lemmas and Corollaries
-Lemma 4.3 (Triangle Inequality). For all x, y ∈ R, we have |x + y| ≤ |x| + |y|.
-Corollary 4.3.1. If (bn ) is squeezed between two sequences converging to zero,
+Lemma 4.2 (Triangle Inequality). For all x, y ∈ R, we have |x + y| ≤ |x| + |y|.
+Corollary 4.2.1. If (bn ) is squeezed between two sequences converging to zero,
 then bn → 0.
-5
-
-4.5. Remarks and Examples
-Remark 4.1. The proof directives (Definition 4.1, Theorem 4.1) are automatically numbered and can be cross-referenced throughout the document.
+Remark 4.1. Theorem 4.1 uses the notion of convergence in Definition 4.1.
 Example 4.1 (Convergent Sequence). The sequence an = n1 converges to 0.
 For any ε > 0, choose N > 1ε . Then for n > N :
 1
@@ -227,51 +167,38 @@ For any ε > 0, choose N > 1ε . Then for n > N :
 n
 n
 N
-
-(8)
-
 5. Admonitions
-Admonitions (callouts) are useful for highlighting important information.
-MyST supports many types:
-Note
-This is a note admonition. Use it to highlight supplementary information
-that readers should be aware of.
-
 Warning
-Use a warning to alert readers about pitfalls or caveats in your methodology.
+Some MyST features render only in HTML output.
 
 Tip
-Tips can provide helpful suggestions for readers applying your methods.
+Suggestions for readers.
 
 Important
-Important information that readers must not miss should go in this type of
-admonition.
+Information that readers must not miss.
 
-Hint
-Hints can be hidden in dropdowns! Click to reveal.
-This hint contains the secret formula: eiπ + 1 = 0
+4
+
+(6)
+
+Hint
+A pointer toward the solution.
 
 Caution
-Caution: Proceed carefully when implementing this algorithm with large
-datasets.
+Proceed carefully with large datasets.
 
-6
-
-Attention
-Attention: New methodology introduced in this section differs from previous
-work.
+Attention
+The methodology differs from previous work.
 
 Danger
-Danger: Do not run this code in production without proper testing!
+Do not run this code in production without testing.
 
 Error
-Error: This approach will fail if the input matrix is singular.
+This approach fails if the input matrix is singular.
 
 See Also
-For more information on MyST Markdown features, visit the MyST documentation.
-
+The MyST documentation.
 6. Code Blocks
-Code blocks with syntax highlighting are supported:
 import numpy as np
 from typing import Tuple
 def quadratic_formula(a: float, b: float, c: float) ->
@@ -284,22 +211,54 @@ raise ValueError("No real solutions")
 x1 = ( -b + np.sqrt(discriminant)) / (2*a)
 x2 = ( -b - np.sqrt(discriminant)) / (2*a)
 return x1, x2
-# Example usage
-roots = quadratic_formula(1, -5, 6)
-print(f"Roots: {roots}") # Output: (3.0, 2.0)
 Figure 1: Example Python implementation of the quadratic formula
 
 As shown in Program 1, code can be captioned, numbered, and crossreferenced.
-Multiple languages are supported:
-7
+5
 
-function quadratic_formula(a, b, c)
-discriminant = b^2 - 4*a*c
-x1 = ( -b + sqrt(discriminant)) / (2*a)
-x2 = ( -b - sqrt(discriminant)) / (2*a)
-return x1, x2
-end
-Figure 2: Julia implementation
+Table 1: Comparison of numerical methods
+
+Method
+Baseline
+Proposed
+
+Accuracy
+85.2%
+92.1%
+
+Speed
+Fast
+Medium
+
+Memory
+Low
+Medium
+
+Table 2: Dataset characteristics
+
+Dataset
+MNIST
+CIFAR-10
+
+Training
+Samples
+60,000
+50,000
+
+Test
+Samples
+10,000
+10,000
+
+Features
+
+Classes
+
+784
+3,072
+
+10
+10
 
 7. Algorithms
 For algorithm pseudocode, use raw LaTeX blocks with the algorithm and
@@ -328,82 +287,20 @@ high ← mid − 1
 end if
 12: end while
 13: return −1
-The algorithm environment provides a float with caption and label for crossreferencing.
+
 8. Tables
 8.1. Markdown Tables
-MyST tables convert cleanly to LaTeX:
 Results are summarized in Table 1.
 8.2. List Tables
-List tables provide an alternative syntax useful for complex content:
+Table 2 is a list table.
 
-8
+6
 
-Table 1: Comparison of numerical methods
-
-Method
-Baseline
-Proposed
-Ensemble
-Oracle
-
-Accuracy
-85.2%
-92.1%
-94.3%
-98.5%
-
-Speed
-Fast
-Medium
-Slow
-N/A
-
-Memory
-Low
-Medium
-High
-N/A
-
-Table 2: Dataset characteristics
-
-Dataset
-MNIST
-CIFAR-10
-ImageNet
-
-Training
-Samples
-60,000
-50,000
-1,281,167
-
-Test
-Samples
-10,000
-10,000
-50,000
-
-Features
-
-Classes
-
-784
-3,072
-150,528
-
-10
-10
-1,000
-
-Table 3: Experimental results
+Table 3: Experimental results
 
 Model
 Logistic
 Regression
-Random
-Forest
-Neural
-Network
 Transformer
 
 Accuracy
@@ -418,22 +315,6 @@ Recall
 F1-Score
 0.82
 
-0.89
-
-0.88
-
-0.90
-
-0.89
-
-0.94
-
-0.93
-
-0.95
-
-0.94
-
 0.97
 
 0.96
@@ -442,13 +323,11 @@ F1-Score
 
 0.97
 
-9
-
-8.3. CSV Tables
+8.3. CSV Tables
+Table 3 is read from comma-separated values.
 8.4. Raw LaTeX Tables
-For complex tables requiring advanced features, use raw LaTeX blocks. The
-CAS templates include booktabs, multirow, makecell, array, and dcolumn
-packages:
+For complex tables, use raw LaTeX blocks. Both classes can use the
+booktabs, multirow, makecell, array, and dcolumn packages:
 Table 4: Table features: multi-column headers, aligned decimals, and stacked cells
 
 Category
@@ -484,84 +363,20 @@ Yes
 250
 50
 
-Group B
-
-Item 4
-Item 5
-
-Yes
--
-
-23.45
-6.78
-
-175
-320
-
-Features: booktabs rules, multirow row spanning, makecell line breaks, dcolumn
-decimal alignment, array column formatting.
-
 9. Figures and Images
-
-Figure 3: A sample figure demonstrating image support in the template. This figure shows a
-placeholder image that would typically contain research results or visualizations. Figures are
-automatically numbered and can be cross-referenced.
-
-10
-
-As shown in Figure 3, the template properly handles figure placement and
-captions.
-10. Cross-References Summary
-This document demonstrates various cross-reference capabilities:
-• Equations: (1), (2), (3)
-• Figures: Figure 3
-• Tables: Table 1, Table 2, Table 3
-• Code: Program 1, Program 2
-• Algorithms: Algorithm 1 (via raw LaTeX \ref{alg:binary-search})
-• Theorems: Theorem 4.1, Theorem 4.2
-• Definitions: Definition 4.1, Definition 4.2
-• Lemmas: Lemma 4.3
-• Corollaries: Corollary 4.3.1
-• Examples: Example 4.1
-• Sections: Introduction, Typography
-11. Discussion
-This approach enables researchers to write in MyST Markdown while producing publication-ready documents that meet Elsevier’s submission requirements.
-11.1. Advantages
-1. Reproducibility: Source files are plain text and version-controllable
-2. Flexibility: Single source exports to HTML, PDF, and other formats
-3. Modern tooling: Integration with Jupyter, VS Code, and other tools
-4. Rich features: Full LaTeX math, cross-references, and citations
-
-11
-
-11.2. Limitations
-Warning
-Some MyST features render only in HTML output. For PDF, consider
-using LaTeX-compatible alternatives.
-12. Conclusion
-The Elsevier CAS MyST template provides a modern workflow for scientific
-writing while maintaining compatibility with traditional journal submission systems. This document has demonstrated:
-• Typography: formatting, footnotes, definition lists
-• Mathematics: inline, display, custom macros
-• Formal environments: definitions, theorems, proofs, examples
-• All admonition types
-• Multiple table formats
-• Code blocks with syntax highlighting
-• Figures with cross-referencing
-• Citations and bibliography
-For questions or contributions, please visit the template repository.
+See Figure 2.
 Appendix A. Supplementary Methods
 This appendix provides additional methodological details that support the
 main text.
 Appendix A.1. Data Processing
-The data was processed using standard procedures as described in the literature.
-This paragraph cites Mittelbach and Goossens (2004), a work no other section cites. It is here to keep the appendix on the bibliography-harvesting path:
-while this file was pulled in through parts.appendix, a citation made here
-reached the .tex and never the .bib, and no build step reported anything.
+Only this paragraph cites Mittelbach and Goossens (2004), so each build
+tests that a citation in the appendix reaches the bibliography.
 
-12
+7
 
-Table B.5: Supplementary parameters
+Figure 2: A sample figure demonstrating image support in the template.
+
+Table B.5: Supplementary parameters
 
 Parameter
 Alpha
@@ -577,18 +392,16 @@ Unit
 m/s
 kg
 
-Appendix B. Additional Tables
+8
+
+Appendix B. Additional Tables
 Acronyms
-CAS Complex Article Service. 1–3, 10, 12
-DOI Digital Object Identifier. 1
-MyST Markedly Structured Text. 1–4, 6–8, 11, 12
-ORCID Open Researcher and Contributor ID. 1
-PDF Portable Document Format. 1, 2, 11, 12
+CAS Complex Article Service. 1, 2
+MyST Markedly Structured Text. 1, 3, 4
+PDF Portable Document Format. 1, 2
 Declarations
-The authors declare no competing interests and did not use generative AI or
-AI-assisted technologies to prepare this work. This statement exercises the
-declaration part, which the template prints under the heading Declarations
-between the CRediT statement and the references.
+The authors declare no competing interests. This template and this sample
+article were developed with the help of Claude Code.
 Data Availability
 No data were used for the research described in the article.
 References
@@ -598,10 +411,7 @@ Continuous Science Practices, in: Proceedings of the 23rd Python in Science
 Conference, pp. 121–136. doi:10.25080/nkvc9349.
 Gruber, J., 2004. Markdown. https://daringfireball.net/projects/markdown/.
 URL: https://daringfireball.net/projects/markdown/. accessed: 202605-12.
-
-13
-
-Kluyver, T., Ragan-Kelley, B., Pérez, F., Granger, B., Bussonnier, M., Frederic,
+Kluyver, T., Ragan-Kelley, B., Pérez, F., Granger, B., Bussonnier, M., Frederic,
 J., Kelley, K., Hamrick, J., Grout, J., Corlay, S., Ivanov, P., Avila, D., Abdalla, S., Willing, C., Jupyter Development Team, 2016. Jupyter Notebooks:
 A Publishing Format for Reproducible Computational Workflows, in: Positioning and Power in Academic Publishing: Players, Agents and Agendas,
 IOS Press. pp. 87–90. doi:10.3233/978-1-61499-649-1-87.
@@ -610,10 +420,12 @@ Multiple Document Formats for Academic Manuscripts with Pandoc Scholar.
 PeerJ Computer Science 3, e112. doi:10.7717/peerj-cs.112.
 Lamport, L., 1994. LaTeX: A Document Preparation System. 2nd ed., AddisonWesley, Reading, MA.
 Mittelbach, F., Goossens, M., 2004. The LaTeX Companion. 2nd ed., AddisonWesley, Boston, MA.
-Alan E. Lujan develops open-source computational tools for economics at Johns Hopkins University and Econ-ARK.
+9
+
+Alan E. Lujan develops open-source computational tools for economics at Johns Hopkins University and Econ-ARK.
 Christopher D. Carroll is a professor of economics at Johns Hopkins University and
 leads the Econ-ARK initiative for reproducible heterogeneous-agent macroeconomics.
 
-14
+10
 
 

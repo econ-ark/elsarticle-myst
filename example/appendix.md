@@ -6,12 +6,8 @@ This appendix provides additional methodological details that support the main t
 (sec-data-processing)=
 ## Data Processing
 
-The data was processed using standard procedures as described in the literature.
-
-This paragraph cites @latexcompanion2004, a work no other section cites. It is
-here to keep the appendix on the bibliography-harvesting path: while this file
-was pulled in through `parts.appendix`, a citation made here reached the `.tex`
-and never the `.bib`, and no build step reported anything.
+Only this paragraph cites @latexcompanion2004, so each build tests that a citation
+in the appendix reaches the bibliography.
 
 (sec-additional-tables)=
 # Additional Tables
