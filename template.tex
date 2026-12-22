@@ -13,12 +13,18 @@
 [# set is_els = options.document_class == 'elsarticle' #]
 [# set long_title = options.long_title or options.longmktitle #]
 [# set extra = (',' ~ options.class_options | trim) if options.class_options else '' #]
+%% `final' turns off the one-column title routine, which overprints column 2 of a
+%% two-column preprint. `review' turns it on again, so its spacing is set below.
+[# set two_col_preprint = options.elsarticle_layout == 'preprint' and options.columns == 'double' #]
 
 [# if is_els #]
 %% Citation style rides on the class options (\@biboptions): elsarticle loads
 %% natbib itself. Named options exist only where the classes disagree on a
 %% NAME; everything else rides on class_options verbatim, future ones included.
-\documentclass[[- options.elsarticle_layout -],[# if options.columns == 'double' #]twocolumn,[# endif #][# if options.citation_style == 'numbers' #]number[# else #]authoryear[# endif #][# if options.review #],review[# endif #][# if long_title #],longtitle[# endif #][# if options.blind == 'double' #],doubleblind[# endif #][-extra-]]{elsarticle}
+\documentclass[[- options.elsarticle_layout -],[# if two_col_preprint #]final,[# endif #][# if options.columns == 'double' #]twocolumn,[# endif #][# if options.citation_style == 'numbers' #]number[# else #]authoryear[# endif #][# if options.review and not two_col_preprint #],review[# endif #][# if long_title #],longtitle[# endif #][# if options.blind == 'double' #],doubleblind[# endif #][-extra-]]{elsarticle}
+[# if options.review and two_col_preprint #]
+\makeatletter\gdef\@blstr{1.5}\let\baselinestretch\@blstr\normalsize\makeatother
+[# endif #]
 [# else #]
 \documentclass[a4paper,fleqn[# if long_title #],longmktitle[# endif #][# if options.review #],review[# endif #][# if options.blind == 'double' #],doubleblind[# elif options.blind == 'single' #],singleblind[# endif #][-extra-]]{[- 'cas-dc' if options.columns == 'double' else 'cas-sc' -]}
 [# endif #]
@@ -109,9 +115,6 @@
 \patchcmd{\@topnewpage}{\ht\@currbox \textheight}{\ht\@currbox \textheight
   \@latex@warning@no@line{Title block cut at the page end; set long_title: true}}{}{%
   \@latex@warning@no@line{Title-block length check failed to load}}
-[# if is_els and options.columns == 'double' and options.elsarticle_layout == 'preprint' and parts.abstract #]
-\@latex@warning@no@line{Abstract overprints column 2; use elsarticle_layout: 3p}
-[# endif #]
 \makeatother
 %% MyST's tables are equal p-columns. Append to array's \@startpbox: ragged right,
 %% glue before a cell's first word so it can hyphenate. Narrower gaps tested per

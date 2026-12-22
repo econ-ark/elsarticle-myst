@@ -7,7 +7,7 @@ description: >
   preprint and 1p/3p/5p production layouts. Both support author-year or
   numeric citations, ORCID identifiers, research highlights, graphical
   abstracts, and keywords.
-version: 1.6.1
+version: 1.6.2
 license: LPPL-1.3c
 source: https://www.elsevier.com/authors/policies-and-guidelines/latex-instructions
 thumbnail: ./thumbnail.png
@@ -228,9 +228,7 @@ options:
     type: choice
     title: Column Layout
     description: >
-      Number of columns. For two columns in elsarticle choose the `3p` or `5p`
-      layout: the class prints the abstract of a two-column `preprint` over the
-      second column.
+      Number of columns.
     default: single
     choices:
       - single

@@ -16,7 +16,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 SENTENCES=110
 CUT='LaTeX Warning: Title block cut at the page end'
-OVERPRINT='LaTeX Warning: Abstract overprints column 2'
 
 # Build the fixture in $2 against template $1 with the export options $3.
 build_paper() {
@@ -47,13 +46,13 @@ judge_whole() {
   local n
   n=$(text_of "$2" | grep -oE 'ABS[0-9]{3}' | sort -u | wc -l)
   if [ "$n" -ne "$SENTENCES" ]; then bad "$1: $n of $SENTENCES abstract sentences printed"; return; fi
-  if grep -qE "$CUT|$OVERPRINT" "$2/build.log"; then bad "$1: a warning on a whole abstract"; return; fi
+  if grep -qF "$CUT" "$2/build.log"; then bad "$1: a warning on a whole abstract"; return; fi
   ok "$1: the whole abstract prints"
 }
 
-# The build in $2 prints the warning $3.
+# The build in $2 warns that the title block is cut.
 judge_warns() {
-  if grep -qF "$3" "$2/build.log"; then ok "$1: myst build warns"; else bad "$1: no warning from myst build"; fi
+  if grep -qF "$CUT" "$2/build.log"; then ok "$1: myst build warns"; else bad "$1: no warning from myst build"; fi
 }
 
 # The author prints in the open copy $2 (the control) and not in the blind copy $3.
@@ -77,15 +76,19 @@ run_checks() {
   build_paper "$root" "$w/3p-on" "$els: 3p, long_title: true" &
   build_paper "$root" "$w/5p-on" "$els: 5p, long_title: true" &
   build_paper "$root" "$w/preprint" "$els: preprint" &
+  build_paper "$root" "$w/preprint-on" "$els: preprint, long_title: true" &
+  build_paper "$root" "$w/preprint-review" "$els: preprint, long_title: true, review: true" &
   wait
   judge_whole 'CAS single column' "$w/sc"
   judge_whole 'CAS single column, long_title' "$w/sc-on"
   judge_whole 'CAS double column, long_title' "$w/dc-on"
   judge_whole 'elsarticle 3p, long_title' "$w/3p-on"
   judge_whole 'elsarticle 5p, long_title' "$w/5p-on"
-  judge_warns 'CAS double column' "$w/dc" "$CUT"
-  judge_warns 'elsarticle 3p' "$w/3p" "$CUT"
-  judge_warns 'elsarticle two-column preprint' "$w/preprint" "$OVERPRINT"
+  judge_whole 'elsarticle two-column preprint, long_title' "$w/preprint-on"
+  judge_whole 'elsarticle two-column preprint, long_title and review' "$w/preprint-review"
+  judge_warns 'CAS double column' "$w/dc"
+  judge_warns 'elsarticle 3p' "$w/3p"
+  judge_warns 'elsarticle two-column preprint' "$w/preprint"
   judge_blind 'CAS double column, long_title' "$w/dc-on" "$w/dc-blind"
   rm -rf "$w"
 }
@@ -106,6 +109,8 @@ do_self_test() {
     replace_fixed '\LongMaketitleBox[blind]' '\LongMaketitleBox[Blind]'
   seed_defect 'no warning on a cut title block' 'elsarticle 3p: no warning' run_checks template.tex \
     replace_fixed 'Title block cut' 'Nothing to see'
+  seed_defect 'the one-column title routine in a two-column preprint' 'two-column preprint, long_title: .*sentences printed' run_checks template.tex \
+    replace_fixed '[# if two_col_preprint #]final,[# endif #]' ''
   verdict "$rc" 'the long-title checker rejects every seeded defect and accepts the untouched template.' \
     'the long-title checker missed a seeded defect; its PASS verdict is worthless.'
 }
