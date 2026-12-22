@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check the math macros MyST passes through but loads no package for.
+# Check the math macros that MyST passes through without loading their package.
 #
 #   scripts/check-math-macros.sh              build a fixture page in both classes
 #   scripts/check-math-macros.sh --self-test  seed each defect into a copy of the
@@ -43,8 +43,8 @@ $BODY
 MD
 }
 
-# Verdict for class $1 from its compile log text $2 and PDF text $3. The double
-# brackets extract as J...K from stmaryrd (its font has no Unicode map), as [[...]]
+# Result for class $1 from its compile log text $2 and PDF text $3. The double
+# brackets extract as J...K from stmaryrd (its font lacks a Unicode map), as [[...]]
 # from the template's fallback, and as U+27E6/U+27E7 from stix.
 judge() {
   local cls=$1 log=$2 text=$3
@@ -53,7 +53,7 @@ judge() {
     bad "$cls: the fixture text is missing from the PDF; the checks below are vacuous"
   elif grep -q 'Undefined control sequence' <<<"$log"; then
     bad "$cls: a math macro is undefined ($(grep -c 'Undefined control sequence' <<<"$log") in the log); it vanishes from the PDF"
-  # stix (CAS, when installed) defines \coloneqq as one glyph, U+2254; mathtools
+  # stix (CAS under pdfTeX) defines \coloneqq as one glyph, U+2254; mathtools
   # only provides it otherwise, as : and =.
   elif ! grep -qE 'a (:=|≔) b' <<<"$text"; then
     bad "$cls: glyph missing: \\coloneqq did not print as := or ≔"
@@ -131,7 +131,7 @@ do_self_test() {
   # The whole bracket block, stmaryrd and fallback alike.
   seed_defect 'no definition of the double brackets' 'undefined' check_render template.tex \
     perl -0pi -e 's/\\\@ifundefined\{llbracket\}.*?\n(?=\\makeatother)//s'
-  # Each verdict branch at function level: a log with the error, and a PDF
+  # Each branch of judge at function level: a log with the error, and a PDF
   # missing each glyph while its log is clean.
   local good='Symtext a := b and JxK and y'
   out=$( fail=0; judge probe '! Undefined control sequence.' "$good" )

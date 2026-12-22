@@ -3,14 +3,14 @@
 #
 # The graphical abstract regression this guards against was invisible to every
 # other check: the build exited 0, no LaTeX error was logged, and `pdfimages`
-# even listed the image as present on the page. Only rasterising the page and
+# even listed the image as present on the page. Only rasterizing the page and
 # measuring it showed that nothing was drawn.
 #
 #   scripts/check-ink.sh <pdf> <page> <max-tile-luminance>
 #   scripts/check-ink.sh --self-test
 #
 # Measures the DARKEST TILE of a 6x6 grid, not the page mean. Luminance runs
-# 0 (black) to 1 (white), so a low number means ink is present somewhere.
+# 0 (black) to 1 (white); a low number means ink is present somewhere.
 #
 # The page mean is the obvious metric and it is a trap. The real failure is not
 # a blank page but one that keeps its heading, title and author line and loses
@@ -28,6 +28,9 @@
 # text never does.
 
 set -uo pipefail
+
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "check-ink: missing $1" >&2; exit 2; }; }
 need pdftoppm
@@ -55,12 +58,12 @@ min_tile_of_page() {
 
 check() {
   local pdf=$1 page=$2 limit=$3 val
-  val=$(min_tile_of_page "$pdf" "$page") || { echo "FAIL  $pdf p$page: could not measure"; return 1; }
+  val=$(min_tile_of_page "$pdf" "$page") || { bad "$pdf p$page: could not measure"; return 1; }
   # An empty value is NOT zero ink. awk would compare "" against the limit as
   # STRINGS, "" sorts first, and a total measurement failure would report a
   # perfectly black page. Reject anything that is not a number.
   case "$val" in
-    ''|*[!0-9.eE+-]*) echo "FAIL  $pdf p$page: measurement produced no number ('$val')"; return 1 ;;
+    ''|*[!0-9.eE+-]*) bad "$pdf p$page: measurement produced no number ('$val')"; return 1 ;;
   esac
   if awk -v m="$val" -v l="$limit" 'BEGIN{exit !(m < l)}'; then
     printf 'ok    %s p%s has ink (darkest tile %.4f < %s)\n' "$(basename "$pdf")" "$page" "$val" "$limit"
@@ -72,7 +75,7 @@ check() {
 }
 
 # Write a one-page letter-size PDF to $1 whose page content stream is $2, with
-# Times-Roman as /F1. Hand-built so the self-test needs no TeX: CI has none.
+# Times-Roman as /F1. Hand-built so that the self-test runs in CI, without TeX.
 mkpdf() {
   local LC_ALL=C pdf='' off=() i obj
   local objs=(
@@ -95,16 +98,16 @@ mkpdf() {
 }
 
 # A threshold checker that never rejects is worthless, so prove it rejects a
-# blank page before any real verdict is trusted.
+# blank page before any real result is trusted.
 self_test() {
-  local dir rc=0 t
+  local dir rc=0 t no_ink='^FAIL  .*no image-sized block of ink'
   dir=$(mktemp -d)
   mkpdf "$dir/blank.pdf" ''
   # A 5in x 4in black block, the size of a real graphical abstract.
   mkpdf "$dir/inked.pdf" '0 g 72 288 360 288 re f'
-  # The fixture that matters: heading + title + authors and NO image, i.e. the
-  # actual shape of the regression. Without it the threshold could drift up to
-  # ~0.996 and still pass the two synthetic extremes while catching nothing.
+  # Heading, title and authors with NO image, as in the real regression. Without
+  # this fixture the threshold could drift up to ~0.996, still pass the two
+  # synthetic extremes and miss the regression.
   mkpdf "$dir/textonly.pdf" 'BT /F1 17 Tf 72 700 Td (Graphical Abstract) Tj ET BT /F1 12 Tf 72 676 Td (A Representative Title That Wraps Onto Two Lines In The Real Document) Tj ET BT /F1 10 Tf 72 656 Td (A N Author, A N Other, A Third Person) Tj ET'
   # A missing fixture would make both rejections below pass vacuously.
   for t in blank inked textonly; do
@@ -112,21 +115,9 @@ self_test() {
       echo "FAIL  self-test: fixture $t.pdf was not produced or does not render"; rc=1
     fi
   done
-  if check "$dir/blank.pdf" 1 0.8 >/dev/null 2>&1; then
-    echo "FAIL  self-test: a blank page was accepted"; rc=1
-  else
-    echo "ok    self-test: blank page rejected"
-  fi
-  if check "$dir/inked.pdf" 1 0.8 >/dev/null 2>&1; then
-    echo "ok    self-test: inked page accepted"
-  else
-    echo "FAIL  self-test: an inked page was rejected"; rc=1
-  fi
-  if check "$dir/textonly.pdf" 1 0.8 >/dev/null 2>&1; then
-    echo "FAIL  self-test: heading+title+authors with NO image was accepted"; rc=1
-  else
-    echo "ok    self-test: text-only page (image missing) rejected"
-  fi
+  expect_caught 'a blank page' "$no_ink" "$(check "$dir/blank.pdf" 1 0.8)"
+  expect_passes 'an inked page' '^ok' "$(check "$dir/inked.pdf" 1 0.8)"
+  expect_caught 'heading, title and authors with the image missing' "$no_ink" "$(check "$dir/textonly.pdf" 1 0.8)"
   rm -rf "$dir"
   return "$rc"
 }

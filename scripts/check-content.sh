@@ -6,12 +6,12 @@
 #   scripts/check-content.sh --self-test  rejection test: seed defects and
 #                                         confirm each one is caught
 #
-# Every other gate here asks whether the build SUCCEEDED. This one asks what it
-# PRODUCED, which is a different question: the appendix headings shipped as
+# The other gates test whether the build SUCCEEDED. This one tests what it
+# PRODUCED: the appendix headings were printed as
 # ".1. Supplementary Methods" and the appendix table as "Table .5" through many
 # green CI runs, because no gate compared output text to anything. Verified
 # 2026-08-28 that two builds of identical source give byte-identical pdftotext
-# output, so the snapshots are verbatim and need no normalisation.
+# output, so the snapshots are verbatim.
 #
 # A snapshot diff is EXPECTED to fail whenever the sample article or the
 # template changes on purpose. Read the diff, confirm every line moved for a
@@ -64,8 +64,8 @@ check_substance() {
 }
 
 # elsarticle's \title drops its title-note mark after its FIRST printing. Passes when
-# no graphical-abstract or highlights page shows a mark and a title-page line has one
-# mid-line (a footnote line STARTS with it). Pages split on form feeds.
+# the graphical-abstract and highlights pages are free of marks and a title-page
+# line has one mid-line (a footnote line STARTS with it). Pages split on form feeds.
 check_title_marks() {
   local name=$1 text=$2 counts prelim inline
   counts=$(awk 'BEGIN { RS = "\f" }
@@ -97,7 +97,7 @@ check_fonts() {
   fi
 }
 
-# PDF metadata against the sample's own frontmatter: Title is "title: subtitle",
+# PDF metadata against the sample's own frontmatter. Title is "title: subtitle",
 # Author the names joined ", ", and empty for an export with `blind: double`.
 # CAS once titled every PDF by its subtitle and wrote U+2C20 after the names.
 fm() { yq --front-matter=extract -r "$1" "$ROOT/example/sample-article.md"; }
@@ -245,7 +245,7 @@ do_self_test() {
   # different assertion from the diff and must be shown to fire on its own.
   expect_fail "snapshot missing an anchor" "sample-long snapshot: anchor missing" \
     bash -c 'grep -v "Supplementary Methods" example/exports/snapshots/sample-long.txt > t && mv t example/exports/snapshots/sample-long.txt'
-  # A degraded BUILD, not a degraded snapshot: pdftotext yields nothing from a
+  # Here the BUILD is degraded: pdftotext yields nothing from a
   # truncated PDF, and the file is still non-empty so the size guard misses it.
   expect_fail "truncated PDF yielding no text" "sample-sc-numbers built: only" \
     bash -c 'head -c 3000 example/exports/sample-sc-numbers.pdf > t && mv t example/exports/sample-sc-numbers.pdf'

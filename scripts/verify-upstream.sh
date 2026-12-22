@@ -3,8 +3,8 @@
 # differ from it by exactly the recorded patches.
 #
 #   scripts/verify-upstream.sh              verify this repository (offline)
-#   scripts/verify-upstream.sh --online     also re-download the bundle from
-#                                           Elsevier and compare it byte for byte
+#   scripts/verify-upstream.sh --online     also download both bundles from CTAN
+#                                           and compare them byte for byte
 #   scripts/verify-upstream.sh --self-test  rejection test: mutate a copy of the
 #                                           tree and confirm every check fails
 #   scripts/verify-upstream.sh --update     regenerate SHA256SUMS and patches
@@ -12,7 +12,7 @@
 #                                           you have deliberately changed a patch)
 #
 # Checks A through D are internally consistent only: they prove the root files
-# match original/, not that original/ is what Elsevier published. Check E is the
+# match original/, not that original/ is what CTAN publishes. Check E is the
 # external anchor and needs network access.
 #
 # Checks:
@@ -21,8 +21,11 @@
 #   C  root files claimed unpatched are byte-identical to the zip members
 #   D  root files claimed patched differ from the zip by exactly the diff
 #      recorded in original/patches/<file>.patch
-#   E  (--online) the bundle Elsevier serves today is byte-identical to
-#      original/els-cas-templates.zip
+#   E  (--online) CTAN publishes the versions vendored here, and its zips are
+#      byte-identical to original/*.zip
+#   F  elsarticle.cls regenerates from original/elsarticle.zip (needs latex), and
+#      its .bst files are identical to their zip members
+#   G  every class, style and .bst file at the root is claimed by one check
 
 set -uo pipefail
 
@@ -31,7 +34,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 ZIP="$ROOT/original/els-cas-templates.zip"
 
 # CTAN anchors both classes; see original/README.md, "Why CTAN and not Elsevier".
-# E1 asks ctan.org itself, so no mirror can skew it. E2 can only reach a mirror
+# E1 asks ctan.org itself, which a stale mirror cannot affect. E2 can only reach a mirror
 # (every archive path redirects), so it tries several before calling a mismatch.
 CTAN_API='https://ctan.org/json/2.0/pkg'
 CTAN_MIRRORS=(
@@ -41,7 +44,7 @@ CTAN_MIRRORS=(
 )
 
 # package name : vendored zip. No version constant here on purpose: it would be
-# a second copy of a fact we ship, and the two drift apart the first time one is
+# a second copy of a fact in the bundle, and the two drift apart the first time one is
 # updated without the other. vendored_version() reads it from the artifact.
 UPSTREAM_PKGS=(
   "els-cas-templates:els-cas-templates.zip"
@@ -75,7 +78,7 @@ UNPATCHED=(
 PATCHED=(cas-sc.cls cas-dc.cls cas-common.sty)
 LOOSE=(cas-sc-template.tex cas-dc-template.tex)
 
-# elsarticle.ins generates ONLY the class. The three .bst files ship as zip
+# elsarticle.ins generates ONLY the class. The three .bst files are zip
 # members, so they are COPIES. One list made F claim it had "reproduced" files
 # it had merely unzipped, and hid a latex failure behind three passing copies.
 GENERATED=(elsarticle.cls)
@@ -84,6 +87,9 @@ ELS_COPIED=(elsarticle-num.bst elsarticle-harv.bst elsarticle-num-names.bst)
 # warn does NOT set fail: reserved for an unreachable network peer, never for a
 # check that ran and disagreed. It must not use the word "skip" (CI greps that).
 warn() { printf 'warn  %s\n' "$*"; }
+
+# Compare files $1 and $2 byte for byte: ok $3, or bad $4.
+check_same() { if cmp -s "$1" "$2"; then ok "$3"; else bad "$4"; fi; }
 
 extract() {
   local dest
@@ -95,8 +101,8 @@ extract() {
 do_update() {
   local up tmp rc
   up=$(extract)
-  # extract()'s `exit 2` only leaves the command substitution, so a failed
-  # unzip arrives here as an empty $up. Without this guard the redirection
+  # extract()'s `exit 2` only leaves the command substitution. A failed
+  # unzip then gives an empty $up here. Without this guard the redirection
   # below truncates each patch record before diff errors on a bogus path.
   [ -n "$up" ] && [ -d "$up" ] || { echo "extract failed; refusing to rewrite patches" >&2; exit 2; }
   for f in "${PATCHED[@]}"; do
@@ -129,7 +135,7 @@ check_online() {
       continue
     fi
 
-    # E1: version, from the API. Cheap, and it names what changed.
+    # E1: version, from the API. Cheap, and it shows which version changed.
     got=$(curl -sS --max-time 60 "$CTAN_API/$pkg" 2>/dev/null \
             | jq -r '.version.number // empty' 2>/dev/null)
     if [ -z "$got" ]; then
@@ -201,27 +207,23 @@ check_generated() {
   for f in "${GENERATED[@]}"; do
     if [ ! -f "$src/$f" ]; then
       bad "F $f was not produced by elsarticle.ins"
-    elif cmp -s "$src/$f" "$ROOT/$f"; then
-      ok "F $f regenerates byte-for-byte from original/elsarticle.zip"
     else
-      bad "F $f does not match what original/elsarticle.zip generates"
+      check_same "$src/$f" "$ROOT/$f" "F $f regenerates byte-for-byte from original/elsarticle.zip" \
+        "F $f does not match what original/elsarticle.zip generates"
     fi
   done
   # Distinct wording on purpose: these are compared against zip members, which
   # is a copy check, not proof that anything was reproducible.
   for f in "${ELS_COPIED[@]}"; do
-    if cmp -s "$src/$f" "$ROOT/$f"; then
-      ok "F $f is identical to its member in original/elsarticle.zip"
-    else
-      bad "F $f differs from its member in original/elsarticle.zip"
-    fi
+    check_same "$src/$f" "$ROOT/$f" "F $f is identical to its member in original/elsarticle.zip" \
+      "F $f differs from its member in original/elsarticle.zip"
   done
   rm -rf "$work"
 }
 
 # G. Closure: every class/style/bst at the repo root must be claimed by exactly
-# one of the arrays above. An unclaimed file is never iterated over, so it
-# prints neither ok nor skip and is unverified forever with no signal at all.
+# one of the arrays above. The loops above skip an unclaimed file, and
+# their output does not mention it.
 check_closure() {
   local f base claimed all
   all=("${UNPATCHED[@]}" "${PATCHED[@]}" "${GENERATED[@]}" "${ELS_COPIED[@]}")
@@ -254,20 +256,14 @@ do_verify() {
 
   # B
   for f in "${LOOSE[@]}"; do
-    if cmp -s "$up/$f" "$ROOT/original/$f"; then
-      ok "B original/$f is identical to its zip member"
-    else
-      bad "B original/$f differs from its zip member"
-    fi
+    check_same "$up/$f" "$ROOT/original/$f" "B original/$f is identical to its zip member" \
+      "B original/$f differs from its zip member"
   done
 
   # C
   for f in "${UNPATCHED[@]}"; do
-    if cmp -s "$up/$f" "$ROOT/$f"; then
-      ok "C $f is identical to upstream"
-    else
-      bad "C $f is documented as unpatched but differs from upstream"
-    fi
+    check_same "$up/$f" "$ROOT/$f" "C $f is identical to upstream" \
+      "C $f is documented as unpatched but differs from upstream"
   done
 
   # D
@@ -278,7 +274,7 @@ do_verify() {
       continue
     fi
     # Not a pipeline: `diff -u` exits 1 whenever a patch exists, and pipefail
-    # would surface that instead of the comparison's own verdict.
+    # would report that instead of the comparison's own result.
     local gen
     gen=$(mktemp)
     diff -u --label "upstream/$f" --label "root/$f" "$up/$f" "$ROOT/$f" > "$gen"
@@ -299,7 +295,7 @@ do_verify() {
     'see above. Do not re-extract the zip over the root; that reverts the patches.'
 }
 
-# Rejection test. A verifier that never fails proves nothing, so mutate a
+# Rejection test. A verifier has to be shown to fail, so mutate a
 # throwaway copy of the tree once per check and assert the check catches it.
 do_self_test() {
   local rc=0
@@ -325,7 +321,7 @@ do_self_test() {
     rm -rf "$tmp"
   }
 
-  # Corrupt the checksum file, not the zip: appending to the zip only reaches
+  # Corrupt the checksum file, not the zip: appending to the zip only trips
   # check A if unzip tolerates trailing garbage, which ties this case to zip
   # format tolerance rather than to check A's own comparison.
   expect_fail "checksum mismatch in original/" A bash -c 'sed -i "s/^./0/" original/SHA256SUMS'
@@ -344,8 +340,8 @@ do_self_test() {
   expect_fail "unclaimed root .sty"        G bash -c 'printf "%% x\n" > orphan.sty'
 
   # E1/E2 need the network, so stub curl on PATH inside the throwaway tree.
-  # Without these the only exercise they get is the monthly cron against live
-  # CTAN, where a regression surfaces up to 30 days late.
+  # Otherwise only the monthly cron would run them, against live CTAN, and
+  # report a regression up to 30 days late.
   expect_fail_online() {
     local label=$1 pattern=$2 stub=$3 tmp out fake
     tmp=$(make_tree); fake=$(mktemp -d)

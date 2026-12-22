@@ -3,7 +3,7 @@
 #
 #   scripts/check-pdfs.sh   rebuild the committed PDFs, then gate them
 #
-# Local only: CI installs no TeX and checks the committed PDFs as they are. Run
+# Local only: CI runs without TeX and checks the committed PDFs as they are. Run
 # this before committing a change to the template, the classes or the sample.
 
 set -uo pipefail
@@ -27,7 +27,7 @@ build() {
 }
 
 # '^! ' is TeX's fatal-error convention; undefined references and citations are
-# warnings that print as '?'; every sample compiles with no overfull box, so a
+# warnings that print as '?'; every sample compiles without an overfull box, so a
 # new one is text running past its line. See README.md "What CI asserts".
 check_compile_logs() {
   local log n=0 x=0
@@ -53,7 +53,7 @@ check_compile_logs() {
 }
 
 # mystmd deletes the .blg with the aux files, so build.stdout.log is the only
-# bibtex output left. A jtex render error reaches no compile log at all.
+# bibtex output left. A jtex render error appears in that file alone.
 check_build_log() {
   local out="$EX/build.stdout.log"
   if ! grep -q 'This is BibTeX' "$out"; then
@@ -66,25 +66,42 @@ check_build_log() {
   if grep -qE 'Template render error|TypeError' "$out"; then
     bad 'the template failed to render; any PDF on disk is stale'
   fi
-  if grep -q 'Unhandled TEX conversion' "$out"; then
-    bad 'a {raw} latex block holds a macro mystmd cannot parse; see README.md "Raw LaTeX: which fence"'
-  fi
+  check_raw_macros "$out"
 }
 
-# Each checker's self-test runs first: a PASS from a checker that misses its
-# seeded defects is worthless.
+# Run scripts/$1 with the remaining arguments and print one line.
 run_checker() {
-  local s="$ROOT/scripts/$1"; shift
-  "$s" --self-test > /dev/null 2>&1 || { bad "$(basename "$s") --self-test failed; run it to see why"; return; }
-  if "$s" "$@" > /dev/null 2>&1; then ok "$(basename "$s") $*"; else bad "$(basename "$s") $* failed; run it to see why"; fi
+  if "$ROOT/scripts/$1" "${@:2}" > /dev/null 2>&1; then ok "$*"; else bad "$* failed; run it to see why"; fi
+}
+
+# A checker's self-test, then its check: a PASS from a checker that misses its
+# seeded defects is worthless.
+gate() { run_checker "$1" --self-test; run_checker "$1"; }
+
+gate_ink() {
+  local pdf
+  run_checker check-ink.sh --self-test
+  for pdf in "$EX"/exports/*.pdf; do run_checker check-ink.sh "$pdf" 1 0.8; done
+}
+
+# The gates only read the PDFs just built, so they run side by side. Each reports
+# to its own file, printed in order; an empty file fails.
+run_gates() {
+  local dir g
+  dir=$(mktemp -d)
+  for g in check-title-gap.sh check-math-macros.sh check-content.sh; do gate "$g" > "$dir/$g" & done
+  gate_ink > "$dir/check-ink.sh" &
+  wait
+  for g in check-title-gap.sh check-math-macros.sh check-content.sh check-ink.sh; do
+    cat "$dir/$g"
+    if [ ! -s "$dir/$g" ] || grep -q '^FAIL' "$dir/$g"; then fail=1; fi
+  done
+  rm -rf "$dir"
 }
 
 build
 check_compile_logs
 check_build_log
-run_checker check-title-gap.sh
-run_checker check-math-macros.sh
-run_checker check-content.sh
-for pdf in "$EX"/exports/*.pdf; do run_checker check-ink.sh "$pdf" 1 0.8; done
+run_gates
 verdict "$fail" 'the PDFs rebuild cleanly and pass every TeX-dependent gate.' \
   'see above. If only snapshots differ on purpose, re-record with scripts/check-content.sh --update.'

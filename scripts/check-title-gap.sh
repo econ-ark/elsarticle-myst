@@ -5,7 +5,7 @@
 #   scripts/check-title-gap.sh --self-test  seed each past defect into a copy of
 #                                           the template; each must be caught
 #
-# CAS sets the keyword column beside the abstract and then has to skip down past
+# CAS sets the keyword column next to the abstract and then has to skip down past
 # whichever of the two is longer. A fixed guess at that skip left 85pt of blank
 # space under a long abstract, and almost none under a short one, where the
 # keywords ran into the rule. The gap is the distance from the block's lowest
@@ -49,7 +49,7 @@ MD
   if [ ! -s "$dir/out/c.pdf" ]; then echo NOPDF; return; fi
   pdftotext -f 1 -l 1 -bbox "$dir/out/c.pdf" "$dir/bbox.html"
   # Block lines are every word written before the heading's "1.", wherever it
-  # lands: a keyword line pushed below the heading top must count, as overlap.
+  # prints: a keyword line pushed below the heading top must count, as overlap.
   awk '/<word/ { match($0, /yMin="[0-9.]+"/); y0 = substr($0, RSTART+6, RLENGTH-7) + 0
                  match($0, /yMax="[0-9.]+"/); y1 = substr($0, RSTART+6, RLENGTH-7) + 0
                  w = $0; sub(/.*">/, "", w); sub(/<.*/, "", w)
@@ -67,7 +67,7 @@ judge_layout() {
     bad "$cols column: a fixture did not build or has no heading (long: $long, short: $short)"
     return
   fi
-  # Both verdicts, independently: a defect can trip either or both.
+  # Both results, independently: a defect can trip either or both.
   if awk -v a="$long" -v b="$short" -v m=$MIN_GAP 'BEGIN { exit !(a < m || b < m) }'; then
     bad "$cols column: the title block crowds the rule below it (long ${long}pt, short ${short}pt, at least ${MIN_GAP}pt expected)"
   fi

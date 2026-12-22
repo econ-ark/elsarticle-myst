@@ -8,7 +8,7 @@
 #   scripts/check-escaping.sh --self-test  rejection test: feed the checker a
 #                                          known-raw .tex and confirm it FAILS
 #
-# Three directions are asserted, and the last two matter as much as the first:
+# The checks assert all of these, and the last two matter as much as the first:
 #   ESCAPED     raw frontmatter strings the template interpolates itself
 #   MATH KEPT   title, subtitle, short_title and keywords take esctext(), which
 #               escapes & % # only, so '$x_1$' still typesets as mathematics
@@ -24,9 +24,9 @@ set -uo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-# Every string below carries '&', '%' and '_'. '%' is the dangerous one: raw, it
-# comments out the rest of the line INCLUDING the closing brace, so the macro
-# swallows the following lines and the field vanishes from the PDF.
+# Every string below contains '&', '%' and '_'. '%' is the dangerous one: raw, it
+# comments out the rest of the line INCLUDING the closing brace. The macro then
+# takes in the following lines and the field vanishes from the PDF.
 write_fixture() {
   local dir=$1
   mkdir -p "$dir"
@@ -94,10 +94,17 @@ expect() {
   ok "$label"
 }
 
+# Assert that the emitted body $1 contains $2, a field MyST escapes itself.
+expect_once() {
+  if grep -qF -- "$2" <<<"$1"; then ok "$3 escaped exactly once by MyST"; else
+    bad "$3 is not singly escaped (double-escaping, or MyST changed)"
+  fi
+}
+
 check_tex() {
   local cas=$1 els=$2
 
-  # ESCAPED with esctext() (& % # only), so the math survives.
+  # ESCAPED with esctext() (& % # only), which leaves math alone.
   expect "$cas" '\title[mode=title]{Risk \& Return: 50\% of $x_1$}' \
                 'Risk & Return: 50% of' 'title keeps math, escapes & and %'
   expect "$cas" '\title[mode=sub]{Subtitle \& 10\%}' \
@@ -109,7 +116,7 @@ check_tex() {
   expect "$els" '\title{Risk \& Return: 50\% of $x_1$: Subtitle \& 10\%' \
                 'Risk & Return: 50% of' 'title (elsarticle)'
 
-  # ESCAPED with esc() (everything), for fields that never carry mathematics.
+  # ESCAPED with esc() (everything), for fields without mathematics.
   expect "$cas" 'Smith \& Co\_Ltd' 'Smith & Co_Ltd' 'author name and affiliation'
   expect "$cas" 'R\&D 50\%\_unit' 'R&D 50%_unit' 'affiliation department'
   expect "$cas" 'Note with \& and 50\% and \_under' \
@@ -126,16 +133,8 @@ check_tex() {
   # escaped. A second pass would emit '\textbackslash{}%' and print literally.
   local body
   body=$(strip_comments "$cas")
-  if grep -qF 'Costs rose 50\% \& margins fell; see Cost\_Basis.' <<<"$body"; then
-    ok 'abstract escaped exactly once by MyST'
-  else
-    bad 'abstract is not singly-escaped (double-escaping, or MyST changed)'
-  fi
-  if grep -qF 'Thanks to R\&D 50\% grant\_y' <<<"$body"; then
-    ok 'parts.acknowledgments escaped exactly once by MyST'
-  else
-    bad 'parts.acknowledgments is not singly-escaped'
-  fi
+  expect_once "$body" 'Costs rose 50\% \& margins fell; see Cost\_Basis.' abstract
+  expect_once "$body" 'Thanks to R\&D 50\% grant\_y' parts.acknowledgments
   if grep -qF '\textbackslash{}' <<<"$body"; then
     bad 'a \textbackslash{} appeared; something was escaped twice'
   else
@@ -143,7 +142,7 @@ check_tex() {
   fi
 }
 
-# A fixture that supplies every field cannot catch a field being ABSENT. An
+# Pages that leave fields ABSENT, which the full fixture cannot test. An
 # undefined key aborts the render, and mystmd prints "Exported TeX" and exits 0
 # with no file written, leaving whatever PDF was already on disk.
 build_absent_case() {
@@ -160,15 +159,15 @@ build_absent_case() {
   rm -rf "$work"
 }
 
-# An absent field must omit its macro, not emit an empty one, and must take its
-# SEPARATOR with it. Comments are stripped first: the template's own comments
-# name these macros while discussing them, which would trip every pattern.
+# An absent field must omit its macro and the SEPARATOR that goes with it.
+# Comments are stripped first: the template's own comments mention these macros,
+# which would trip every pattern.
 check_no_empty_furniture() {
   local label=$1 file=$2 body hit
   body=$(strip_comments "$file")
   # \author[]{} is deliberately absent from this list. An author with no
   # affiliations emits an empty optional group, and both classes accept it
-  # (measured: exit 0, no \endcsname error, no superscript printed).
+  # (measured: exit 0 without an \endcsname error or a superscript).
   hit=$(grep -nE '\\(ead|credit|JEL|shorttitle|shortauthors|journal|fntext\[[^]]*\]|cortext\[[^]]*\]|tnotetext\[[^]]*\])\{\}|\\begin\{keywords?\}[[:space:]]*\\end\{keywords?\}|\\shortauthors\{,|organization=\{\}' <<<"$body" | head -3)
   if [ -n "$hit" ]; then
     bad "$label: empty macro or orphan separator emitted"
@@ -179,7 +178,7 @@ check_no_empty_furniture() {
 }
 
 check_absent_fields() {
-  # Everything optional omitted, and author 1 has no name at all: MyST only
+  # Everything optional omitted, and author 1 is nameless: MyST only
   # WARNS on that, so it reaches the template and `.split` would abort there.
   build_absent_case 'minimal frontmatter: no optional fields, one nameless author' \
 "---
@@ -195,7 +194,7 @@ exports:
 
 Text."
 
-  # Author with no email, no affiliations, no roles, no orcid. \ead, \credit and
+  # Author without email, affiliations, roles or orcid. \ead, \credit and
   # the affiliation label group must all be omitted rather than emitted empty.
   build_absent_case 'author with no email, affiliations, roles or orcid' \
 "---
@@ -241,7 +240,7 @@ exports:
 
 Text."
 
-  # No keywords, no tags: the whole keyword environment must be omitted, not
+  # Without keywords or tags, the whole keyword environment must be omitted, not
   # emitted empty with a dangling \\JEL label.
   build_absent_case 'no keywords and no JEL codes' \
 "---
@@ -255,7 +254,7 @@ exports:
 
 Text."
 
-  # A page inheriting everything from project scope and declaring nothing:
+  # A page inheriting everything from project scope, its own frontmatter empty:
   # doc.short_title is undefined here even though the project sets it.
   local work
   work=$(mktemp -d)
@@ -290,8 +289,8 @@ MD
   rm -rf "$work"
 
   # elsarticle exercises a different half of the template (frontmatter
-  # environment, \journal, \corref inside the name group), so the absent-field
-  # cases above would leave all of it untested under the default class.
+  # environment, \journal, \corref inside the name group). The absent-field
+  # cases above use the default class and leave all of it untested.
   build_absent_case 'minimal frontmatter under document_class: elsarticle' \
 "---
 title: Only A Title
@@ -368,8 +367,8 @@ RAW
     printf 'ok    rejection test 1: every positive assertion fails on known-raw input\n'
   fi
 
-  # Defect 2: doubly-escaped input, which is what running an escaper over a
-  # field MyST already rendered would produce.
+  # Defect 2: doubly-escaped input, as from an escaper run over a field that
+  # MyST already rendered.
   dbl="$work/out/dbl.tex"
   printf '%s\n' '\title[mode=title]{Costs rose 50\textbackslash{}\% \textbackslash{}\& fell}' > "$dbl"
   out=$( fail=0; check_tex "$dbl" "$dbl"; echo "__fail=$fail" )
@@ -379,14 +378,12 @@ RAW
   else
     printf 'ok    rejection test 2: double-escaped input is caught\n'
   fi
-  rm -rf "$work"
 
   # Defect 3: the assertion strings present ONLY as comments. A comment must
   # not satisfy a presence assertion, and must not trip an absence one.
   local cmt="$work/out/cmt.tex"
-  mkdir -p "$work/out"
   {
-    sed 's/^/% /' "$work/out/cas.tex" 2>/dev/null
+    sed 's/^/% /' "$work/out/cas.tex"
     printf '%s\n' '% \title[mode=title]{Risk \& Return: 50\% of $x_1$}'
     printf '%s\n' '% [add1]{\fnms{}~\snm{}\ead[label=e?]{}}'
     printf '%s\n' '%% Costs rose 50\% \& margins fell; see Cost\_Basis.'
@@ -403,10 +400,11 @@ RAW
   else
     printf 'ok    rejection test 3: comments neither satisfy nor trip assertions\n'
   fi
+  rm -rf "$work"
 
   # The next two need a real template tree, because check_absent_fields builds
-  # through one. Each reverts ONE guard so the two assertions it makes (no
-  # render abort, no empty furniture) are exercised independently.
+  # through one. Each reverts ONE guard so its two assertions (the render
+  # completes, and no macro is empty) are exercised independently.
   seed_defect 'an unguarded undefined key' 'aborts the template render' \
     check_absent_fields template.tex \
     perl -0pi -e 's/\Qset named_authors = doc.authors | selectattr("name") | list if doc.authors else []\E/set named_authors = doc.authors if doc.authors else []/'

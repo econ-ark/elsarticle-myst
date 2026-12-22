@@ -5,7 +5,7 @@
 #   scripts/check-render.sh --self-test  seed a render abort into a copy of the
 #                                        template; it must be caught
 #
-# CI builds no PDF. This is its whole-template render: a copy of the sample with
+# CI does not build PDFs. This is its whole-template render: a copy of the sample with
 # each pdf+tex export turned into a tex export, since --tex still runs xelatex for
 # pdf+tex. mystmd prints "Exported TeX" and exits 0 when the render aborts.
 
@@ -14,7 +14,7 @@ set -uo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-# Fixed before any seed points ROOT at a template copy, which has no example/.
+# Fixed before any seed points ROOT at a template copy, which lacks example/.
 EXAMPLE="$ROOT/example"
 
 check_render_all() {
@@ -29,9 +29,7 @@ check_render_all() {
   if ! render_page "$work" sample-article.md tex; then
     bad 'the template render aborted on the sample'
   fi
-  if grep -q 'Unhandled TEX conversion' "$work/build.log"; then
-    bad 'a {raw} latex block holds a macro mystmd cannot parse; see README.md "Raw LaTeX: which fence"'
-  fi
+  check_raw_macros "$work/build.log"
   n=0
   for tex in "$work"/exports/*.tex; do
     [ -s "$tex" ] || continue

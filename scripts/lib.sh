@@ -24,8 +24,15 @@ render_page() {
 render_tex() { render_page "$1" "$2" tex; }
 render_pdf() { render_page "$1" "$2" pdf; }
 
+# A macro in a {raw} latex block that mystmd cannot parse reaches the log $1 only.
+check_raw_macros() {
+  if grep -q 'Unhandled TEX conversion' "$1"; then
+    bad 'a {raw} latex block holds a macro mystmd cannot parse; see README.md "Raw LaTeX: which fence"'
+  fi
+}
+
 # Replace every fixed string $1 with $2 in file $3, for seeding defects. perl,
-# since the CI runner has no sd; passed through the environment, so perl reads
+# since the CI runner lacks sd; passed through the environment, so perl reads
 # no \l or \u in TeX source as an escape.
 replace_fixed() { FROM=$1 TO=$2 perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/g' "$3"; }
 
@@ -41,7 +48,7 @@ run_cli() {
   esac
 }
 
-# Self-test verdicts. $3 is a checker's output and must hold a line matching the
+# Self-test results. $3 is a checker's output and must hold a line matching the
 # regex $2: after a seeded defect (expect_caught) or on correct input
 # (expect_passes). A miss sets rc in the calling self-test.
 expect_line() {
@@ -53,7 +60,7 @@ expect_passes() { expect_line "$1" "$2" "$3" "control: $1" "control: $1 does NOT
 # PDF-reading checkers: a missing pdftotext must fail, never read as empty text.
 require_pdftotext() { command -v pdftotext >/dev/null || { bad 'pdftotext is not installed'; return 1; }; }
 
-# Final verdict line: flag $1 (a check's fail, a self-test's rc) of 0 prints PASS
+# Final result line: flag $1 (a check's fail, a self-test's rc) of 0 prints PASS
 # $2, anything else FAIL $3. Returns the flag.
 verdict() { if [ "$1" -eq 0 ]; then echo "PASS: $2"; else echo "FAIL: $3"; fi; return "$1"; }
 
