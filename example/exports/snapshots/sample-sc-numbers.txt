@@ -231,7 +231,7 @@ Rb
 3. a f (x) dx = F (b) − F (a)
 
 4.3. Proofs
-Proof. Proof of Theorem 4.1. Let ε > 0 be given. Since an → L and cn → L, there exist N1 , N2 ∈ N such
+Proof. Proof of Theorem 4.1. Fix a number ε > 0. Since an → L and cn → L, there exist N1 , N2 ∈ N such
 that:
 • |an − L| < ε for all n > N1
 • |cn − L| < ε for all n > N2

@@ -223,7 +223,7 @@ X
 )
 P (s′ |s, a)V (s′ )
 
-Proof. Proof of Theorem 4.1. Let ε > 0 be given. Since
+Proof. Proof of Theorem 4.1. Fix a number ε > 0. Since
 
 (3)
 

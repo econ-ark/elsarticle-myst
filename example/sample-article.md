@@ -150,7 +150,7 @@ exports:
     template: ..
     output: exports/sample-long.pdf
     columns: single
-    longmktitle: true
+    long_title: true
     graphical_abstract: images/sample-figure.png
   - id: pdf-els
     format: pdf+tex
@@ -360,7 +360,7 @@ Let $f$ be continuous on $[a, b]$ and let $F$ be defined by $F(x) = \int_a^x f(t
 :nonumber:
 
 *Proof of {prf:ref}`thm-squeeze`.*
-Let $\varepsilon > 0$ be given. Since $a_n \to L$ and $c_n \to L$, there exist $N_1, N_2 \in \N$ such that:
+Fix a number $\varepsilon > 0$. Since $a_n \to L$ and $c_n \to L$, there exist $N_1, N_2 \in \N$ such that:
 - $|a_n - L| < \varepsilon$ for all $n > N_1$
 - $|c_n - L| < \varepsilon$ for all $n > N_2$
 

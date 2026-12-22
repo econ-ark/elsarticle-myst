@@ -274,7 +274,7 @@ Important information that readers must not miss
 should go in this type of admonition.
 
 4.3. Proofs
-Proof. Proof of Theorem 4.1. Let ε > 0 be given. Since
+Proof. Proof of Theorem 4.1. Fix a number ε > 0. Since
 an → L and cn → L, there exist N1 , N2 ∈ N such that:
 • |an − L| < ε for all n > N1
 • |cn − L| < ε for all n > N2

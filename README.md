@@ -95,9 +95,9 @@ myst build your-article.md --pdf
 | `citation_style` | choice | `authoryear` | Citation style: `authoryear` or `numbers` |
 | `blind` | choice | `none` | Anonymised submission: `none`, `single`, `double`. `single` is CAS-only. Blinds the **title block only**, not author names in body text |
 | `class_options` | string | (none) | Extra class options appended verbatim. See below |
-| `longmktitle` | boolean | `false` | Use if frontmatter spans multiple pages. CAS only |
-| `review` | boolean | `false` | Double line spacing for review copies. Both classes |
-| `elsarticle_layout` | choice | `preprint` | `preprint`, `1p`, `3p`, or `5p`. elsarticle only |
+| `long_title` | boolean | `false` | Set to `true` when the title block is longer than one page. See below |
+| `review` | boolean | `false` | Wider line spacing for review copies: double in CAS, 1.5 in elsarticle |
+| `elsarticle_layout` | choice | `preprint` | `preprint` (single-spaced), `1p`, `3p`, or `5p` (always two columns). elsarticle only |
 | `graphical_abstract` | file | (none) | Path to graphical abstract image. See the limitation below |
 
 ### Frontmatter keys, not template options
@@ -117,7 +117,7 @@ own frontmatter here, to keep the key surface small:
 either class defines is reachable without a template change, including ones
 Elsevier adds later:
 
-- **elsarticle**: `nopreprintline`, `final`, `times`, `endfloat`, `numafflabel`, `longtitle`, `lefttitle`, `centertitle`, `reversenotenum`
+- **elsarticle**: `nopreprintline`, `final`, `times`, `endfloat`, `numafflabel`, `lefttitle`, `centertitle`, `reversenotenum`
 - **CAS**: `final`
 
 Two failure modes, and only one is loud. An option the selected class does not
@@ -126,6 +126,20 @@ a **silent no-op**: elsarticle guards `endfloat` with an existence test and an
 empty else-branch, so without `endfloat.sty` installed it does nothing and the
 build still succeeds. Verify in the PDF rather than trusting the flag. Avoid
 `nonatbib`, since citation handling assumes natbib is loaded.
+
+### Title blocks longer than one page
+
+In a two-column layout, a title block (title, authors, abstract, keywords) that
+is longer than one page loses whatever falls below the bottom of the page, and
+the build still succeeds. Set `long_title: true` to continue the block on the
+next page. The option maps to `longmktitle` in CAS and `longtitle` in elsarticle.
+
+Two cases stay broken inside the classes:
+
+- CAS moves the abstract to the next page as one piece, so an abstract longer than a page is still cut.
+- A two-column elsarticle `preprint` prints its abstract across both columns, over the text of the second. Use the `3p` or `5p` layout for two columns.
+
+> Version 1.6.0 renamed `longmktitle` to `long_title` and made it work in elsarticle too. The old name still works and is deprecated.
 
 ### Graphical abstract images must not be 16-bit-plus-alpha PNGs
 
@@ -392,7 +406,7 @@ CI installs no TeX. It renders every export to `.tex` and checks the committed P
 | `Template render error` / `TypeError` / `Unhandled TEX conversion` on `build.stdout.log` | A jtex failure happens before LaTeX runs, so no compile log exists to grep. mystmd prints "Exported TeX", *then* the error, then exits 0, leaving the previous PDF on disk with a stale mtime, which every later gate then "verifies". `Unhandled TEX conversion` was originally excluded because it appeared 24 times on a healthy build; that turned out to be a real defect rather than noise. See "Raw LaTeX: which fence" above. |
 | `check-math-macros.sh` + `--self-test` | MyST writes math to the `.tex` verbatim and loads only `amsmath` and `amssymb`. Without the template's `mathtools` and `stmaryrd` lines, `\coloneqq`, `\llbracket` and `\rrbracket` are undefined: the build exits 0 and `a := b` prints as `ab`. A fixture page uses each macro in both classes and fails on any undefined control sequence. It also builds with those lines removed, and fails once MyST loads either package itself, so a line that has become dead is deleted. Where `stmaryrd` is not installed, the template defines plain `[[`/`]]` brackets; CAS with `stix` keeps its own. |
 | `check-title-gap.sh` + `--self-test` | The samples share one short abstract, so they cannot show whether the space under the CAS title block follows the longer of the abstract and the keyword column. Fixtures with a long and a short abstract in both layouts must leave the same gap, within 6pt, and at least 12pt. The self-test seeds the two past behaviors: a fixed skip, and no skip. |
-| `check-parts.sh` + `--self-test` | MyST drops an undeclared frontmatter part without a word. A part declared but never printed vanishes the same way. Fixtures write every part shared with econ-ark-myst, keypoints both as a YAML list and as a bullet-list block, and assert where each one prints in both classes; a page with no parts must omit every heading and block. Before 1.4.0 a bullet-list keypoints block came out as `\item \begin{itemize}`. The self-test seeds twelve defects into a copy of the template. |
+| `check-parts.sh` + `--self-test` | MyST drops an undeclared frontmatter part without a word. A part declared but never printed vanishes the same way. Fixtures write every part shared with econ-ark-myst, keypoints both as a YAML list and as a bullet-list block, and assert where each one prints in both classes; a page with no parts must omit every heading and block. Before 1.4.0 a bullet-list keypoints block came out as `\item \begin{itemize}`. It also checks that `class_options` and `long_title`, under its old name too, reach both classes. The self-test seeds sixteen defects into a copy of the template. |
 | `check-escaping.sh` absent-field fixtures | A fixture that supplies every field cannot catch a field being *absent*. MyST only warns on an author with no `name`, so it reaches the template, where a property access on undefined aborts the render and an unfiltered loop emits its separator anyway (`\shortauthors{, Solo}`). Six cases, both classes, including a page that declares nothing and inherits project scope. |
 | `check-content.sh` `??` check | An unresolved cross-reference. Two of the ways it arises raise no LaTeX warning at all (see "Known upstream limitations"), so the compile-log gate is structurally unable to catch them. |
 | `check-content.sh` + `--self-test` | The other gates test whether the build *succeeded*; this one tests what it *produced*. It diffs `pdftotext` output against committed snapshots in `example/exports/snapshots/`. Nothing else would have caught the appendix headings printing as `.1. Supplementary Methods` and the appendix table as `Table .5`. A snapshot diff is *expected* to fail when the sample or template changes on purpose; read the diff, then re-record with `--update` in the same commit. |

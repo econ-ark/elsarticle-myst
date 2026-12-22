@@ -11,15 +11,16 @@
 %% a TeX error the CI log grep already catches, so it need not be escaped here.
 [# macro esctext(s) #][- s | default("") | replace("&", "\\&") | replace("%", "\\%") | replace("#", "\\#") -][# endmacro #]
 [# set is_els = options.document_class == 'elsarticle' #]
+[# set long_title = options.long_title or options.longmktitle #]
 [# set extra = (',' ~ options.class_options | trim) if options.class_options else '' #]
 
 [# if is_els #]
 %% Citation style rides on the class options (\@biboptions): elsarticle loads
 %% natbib itself. Named options exist only where the classes disagree on a
 %% NAME; everything else rides on class_options verbatim, future ones included.
-\documentclass[[- options.elsarticle_layout -],[# if options.columns == 'double' #]twocolumn,[# endif #][# if options.citation_style == 'numbers' #]number[# else #]authoryear[# endif #][# if options.review #],review[# endif #][# if options.blind == 'double' #],doubleblind[# endif #][-extra-]]{elsarticle}
+\documentclass[[- options.elsarticle_layout -],[# if options.columns == 'double' #]twocolumn,[# endif #][# if options.citation_style == 'numbers' #]number[# else #]authoryear[# endif #][# if options.review #],review[# endif #][# if long_title #],longtitle[# endif #][# if options.blind == 'double' #],doubleblind[# endif #][-extra-]]{elsarticle}
 [# else #]
-\documentclass[a4paper,fleqn[# if options.longmktitle #],longmktitle[# endif #][# if options.review #],review[# endif #][# if options.blind == 'double' #],doubleblind[# elif options.blind == 'single' #],singleblind[# endif #][-extra-]]{[- 'cas-dc' if options.columns == 'double' else 'cas-sc' -]}
+\documentclass[a4paper,fleqn[# if long_title #],longmktitle[# endif #][# if options.review #],review[# endif #][# if options.blind == 'double' #],doubleblind[# elif options.blind == 'single' #],singleblind[# endif #][-extra-]]{[- 'cas-dc' if options.columns == 'double' else 'cas-sc' -]}
 [# endif #]
 
 %% Engine check: XeLaTeX or LuaLaTeX is required for Unicode in author names

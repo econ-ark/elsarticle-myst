@@ -14,11 +14,11 @@ set -uo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-# Build one fixture page against template $1 into a fresh directory, left in
-# WORK. Every fixture exports CAS to out/cas.tex and elsarticle to out/els.tex,
-# both with class_options, which the byline fixture checks.
+# Build one fixture page against template $1 into a fresh directory, left in WORK:
+# CAS to out/cas.tex and elsarticle to out/els.tex, both with class_options (for
+# the byline fixture) and with the option in EXPORT_FLAG, if any, set to true.
 build_fixture() {
-  local root=$1 front=$2 body=$3
+  local root=$1 front=$2 body=$3 flag=${EXPORT_FLAG:+, $EXPORT_FLAG: true}
   WORK=$(mktemp -d)
   cat > "$WORK/p.md" <<MD
 ---
@@ -27,8 +27,8 @@ authors:
   - name: Pat Probe
 $front
 exports:
-  - {format: tex, template: $root, class_options: final, output: out/cas.tex}
-  - {format: tex, template: $root, class_options: final, document_class: elsarticle, output: out/els.tex}
+  - {format: tex, template: $root, class_options: final$flag, output: out/cas.tex}
+  - {format: tex, template: $root, class_options: final$flag, document_class: elsarticle, output: out/els.tex}
 ---
 
 $body
@@ -175,7 +175,7 @@ check_block() { run_fixture "$1" 'keypoints block' '' "$BODY_BLOCK" block_checks
 none_checks() {
   check_absent "$1" "no parts, no furniture ($2)" '\begin{abstract}' '\begin{highlights}' \
     '\section*{Summary}' '\tnote' '\begin{quote}' \
-    '\section*{Declarations}' '\section*{Data Availability}'
+    '\section*{Declarations}' '\section*{Data Availability}' ',longmktitle' ',longtitle'
 }
 
 check_none() { run_fixture "$1" 'no parts' '' $'# Body\n\nText.' none_checks; }
@@ -257,7 +257,23 @@ byline_checks() {
 
 check_byline() { run_fixture "$1" 'byline' "$FRONT_BYLINE" $'# Body\n\nText.' byline_checks; }
 
+# CAS spells the option longmktitle and elsarticle longtitle; none_checks covers
+# the unset case.
+long_title_checks() {
+  local opt=',longmktitle'
+  [ "$2" = els ] && opt=',longtitle'
+  check_count "$1" "$EXPORT_FLAG reaches the class ($2)" 1 "$opt"
+}
+
+check_long_title() {
+  local EXPORT_FLAG
+  for EXPORT_FLAG in long_title longmktitle; do
+    run_fixture "$1" "$EXPORT_FLAG" "" $'# Body\n\nText.' long_title_checks
+  done
+}
+
 run_checks() {
+  check_long_title "$1"
   check_all "$1"
   check_byline "$1"
   check_epigraph_block "$1"
@@ -301,6 +317,10 @@ do_self_test() {
     perl -0pi -e 's/\Qset has_funds = funds | length > 0\E/set has_funds = true/'
   seed_defect 'class_options dropped for CAS' 'class_options reach the class (cas)' check_byline template.tex \
     perl -0pi -e 's/\Q[-extra-]]{[- '"'"'cas-dc'"'"'\E/]{[- '"'"'cas-dc'"'"'/'
+  seed_defect 'long_title dropped for elsarticle' 'long_title reaches the class (els)' check_long_title template.tex \
+    replace_fixed '[# if long_title #],longtitle[# endif #]' ''
+  seed_defect 'the deprecated longmktitle ignored' 'longmktitle reaches the class (cas)' check_long_title template.tex \
+    replace_fixed ' or options.longmktitle' ''
   seed_defect 'corresponding marks numbered by author position' 'carries the shared mark (cas)' check_byline template.tex \
     perl -0pi -e 's/\Q\cormark[1]\E/\\cormark[[-loop.index-]]/'
   # elsarticle has no \printcredits to order against, so the body itself must

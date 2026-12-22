@@ -7,7 +7,7 @@ description: >
   preprint and 1p/3p/5p production layouts. Both support author-year or
   numeric citations, ORCID identifiers, research highlights, graphical
   abstracts, and keywords.
-version: 1.5.1
+version: 1.6.0
 license: LPPL-1.3c
 source: https://www.elsevier.com/authors/policies-and-guidelines/latex-instructions
 thumbnail: ./thumbnail.png
@@ -173,8 +173,9 @@ options:
     title: elsarticle Layout
     description: >
       Layout for the elsarticle class; ignored when document_class is `cas`.
-      `preprint` is the double-spaced submission format. `1p`, `3p`, and `5p`
-      are Elsevier's production layouts, in increasing density.
+      `preprint` is the single-spaced submission format; add `review` for wider
+      spacing. `1p`, `3p`, and `5p` are Elsevier's production layouts, in
+      increasing density. `5p` always has two columns.
     default: preprint
     choices:
       - preprint
@@ -185,7 +186,7 @@ options:
     type: boolean
     title: Review Mode
     description: >
-      Double line spacing for review copies, in both classes.
+      Wider line spacing for review copies: double in CAS, 1.5 in elsarticle.
     default: false
   - id: blind
     type: choice
@@ -214,7 +215,7 @@ options:
       growing the template's key surface.
 
       elsarticle: nopreprintline, final, times, endfloat, numafflabel,
-      longtitle, lefttitle, centertitle, reversenotenum.
+      lefttitle, centertitle, reversenotenum.
       CAS: final.
 
       NOT validated. Two distinct failure modes: an option the selected class
@@ -226,7 +227,10 @@ options:
   - id: columns
     type: choice
     title: Column Layout
-    description: Number of columns for the document layout.
+    description: >
+      Number of columns. For two columns in elsarticle choose the `3p` or `5p`
+      layout: the class prints the abstract of a two-column `preprint` over the
+      second column.
     default: single
     choices:
       - single
@@ -239,10 +243,18 @@ options:
     choices:
       - authoryear
       - numbers
-  - id: longmktitle
+  - id: long_title
     type: boolean
     title: Long Title
-    description: Enable if frontmatter (title, authors, abstract) spans multiple pages.
+    description: >
+      Set to true when the title block (title, authors, abstract, keywords) is
+      longer than one page. Without it, a two-column layout cuts the text at the
+      bottom of the page and the build still succeeds.
+    default: false
+  - id: longmktitle
+    type: boolean
+    title: Long Title (deprecated)
+    description: Old name of `long_title`, with the same effect.
     default: false
   - id: graphical_abstract
     type: file
