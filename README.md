@@ -27,11 +27,11 @@ A MyST Markdown template for Elsevier journal articles, covering both the CAS (C
 
 ## Requirements
 
-- **MyST Markdown**: `mystmd >= 1.6` (install via `pip install 'mystmd>=1.6'` or `npm install -g mystmd@^1.6`). Tested against `1.11.0`, the version CI pins. Changing this version means re-running the probes in "Known upstream limitations".
+- **MyST Markdown**: `mystmd >= 1.6` (install via `pip install 'mystmd>=1.6'` or `npm install -g mystmd@^1.6`). Tested against `1.15.0`, the version CI installs. Changing this version means re-running the probes in "Known upstream limitations".
 - **LaTeX Distribution**: TeX Live 2022 or later, or MiKTeX 22.1 or later, with a current `l3kernel`. Required for PDF export.
 - **XeLaTeX or LuaLaTeX**: Required for Unicode support and the `stix` / `charis` fonts the CAS classes load. `pdflatex` will emit a warning and silently lose Unicode characters.
 - **Python**: 3.9 or later (if installing via `pip`).
-- **Node.js**: 18 or later (if installing via `npm`).
+- **Node.js**: 22 or later (if installing via `npm`), the minimum for current mystmd.
 
 > **LaTeX3 2022 or later required**: The patched `cas-common.sty` calls `\vbox_unpack_drop:N`, which replaced the removed `\vbox_unpack_clear:N` in the LaTeX3 kernel in 2022. Older distributions fail with `Undefined control sequence \vbox_unpack_drop:N`. Run `tlmgr update --self --all` (TeX Live) or the MiKTeX update wizard before building. See `PATCHES.md` for the full list of modifications to the upstream Elsevier files.
 
@@ -129,7 +129,7 @@ build still succeeds. Verify in the PDF rather than trusting the flag. Avoid
 
 ### Graphical abstract images must not be 16-bit-plus-alpha PNGs
 
-A PNG that is **both** 16 bits per channel **and** carries an alpha channel
+A PNG that is 16 bits per channel and also carries an alpha channel
 disappears from the graphical abstract page under XeLaTeX. The heading, title,
 and authors render, the image is embedded in the PDF file, and no warning or
 error is issued, but nothing is painted. Convert before use:
@@ -156,7 +156,7 @@ emitting undefined macros. Everything else carries across: abstract, highlights,
 graphical abstract, keywords, ORCID, corresponding-author and equal-contributor
 footnotes, and author notes all work under both.
 
-Which one a journal wants is the deciding factor, and both are accepted by
+Use the one named in the journal's instructions; both are accepted by
 Elsevier's submission system. Worth knowing when you have a free choice:
 elsarticle is at 3.5 (January 2026) while CAS has been frozen at 2.4 since May
 2024, still calling an expl3 macro the LaTeX3 kernel removed in 2022. See
@@ -237,7 +237,7 @@ Supported roles (per [CRediT taxonomy](https://credit.niso.org/)):
 
 ### Document Parts
 
-The template declares the seven parts MyST knows (`abstract`, `summary`, `keypoints`, `dedication`, `epigraph`, `acknowledgments`, `data_availability`), `declaration`, and two Elsevier parts (`graphical_abstract`, `biography`). A custom key or part exists only for what MyST has no native key for: MyST's `keypoints` are Elsevier's highlights, and the title footnotes come from MyST's `funding` and `dedication`. [econ-ark-myst](https://github.com/econ-ark/econ-ark-myst) declares the same ten parts, so a paper exported to both never has a part dropped silently or left in the body as stray text; each template decides where, or whether, a part prints. Printing stays within what Elsevier's classes provide: a part with an Elsevier slot (abstract, highlights, graphical abstract, the title notes for funding and dedication, the first-page note for acknowledgments, biography) goes there, and every other part goes in the body as ordinary content: a plain unnumbered section, or a quote for the epigraph. MyST hands a template only the parts it declares. It drops an undeclared part written in the frontmatter without a warning, and leaves an undeclared `+++` part block in the body as plain paragraphs.
+The template declares MyST's seven native parts (`abstract`, `summary`, `keypoints`, `dedication`, `epigraph`, `acknowledgments`, `data_availability`), `declaration`, and two Elsevier parts (`graphical_abstract`, `biography`). A custom key or part exists only for what MyST has no native key for: MyST's `keypoints` are Elsevier's highlights, and the title footnotes come from MyST's `funding` and `dedication`. [econ-ark-myst](https://github.com/econ-ark/econ-ark-myst) declares the same ten parts, so a paper exported to both never has a part dropped silently or left in the body as stray text; each template decides where, or whether, a part prints. Printing stays within what Elsevier's classes provide: a part with an Elsevier slot (abstract, highlights, graphical abstract, the title notes for funding and dedication, the first-page note for acknowledgments, biography) goes there, and every other part goes in the body as ordinary content: a plain unnumbered section, or a quote for the epigraph. MyST hands a template only the parts it declares. It drops an undeclared part written in the frontmatter without a warning, and leaves an undeclared `+++` part block in the body as plain paragraphs.
 
 Declaring a part has a side effect in the body. When a paper does not supply a part explicitly, MyST moves any body section whose heading matches that part's name, ignoring case, into the part. A closing section titled "Summary" leaves the end of the paper and prints before the first heading, while its subsections stay behind under the preceding section. Sections titled "Abstract", "Dedication", "Epigraph", "Declaration", "Keypoints" or "Acknowledgments" (also spelled "Acknowledgements") move too. "Data Availability" and the plural "Declarations" stay in the body (measured on mystmd 1.11.0). To keep such a section in place, retitle it ("Summary and Conclusions") or supply the part in the frontmatter.
 
@@ -327,47 +327,47 @@ Appendices go in the **body**, not in a `parts:` entry. Open one with a raw `\ap
 
 Sections after `\appendix` are lettered A, B, C. `example/sample-article.md` does exactly this.
 
-The template has no `parts.appendix` key, and adding one back would reintroduce a silent bug. MyST excludes frontmatter parts from the rendered document and harvests the `.bib` from that document, so a work cited only inside an appendix part reaches the `.tex` and never the `.bib`: an undefined citation that renders as `?` while every build step exits 0. A frontmatter part's headings are also demoted one level, which drops the appendix letter and prints `A.1` as `.1`. Both are upstream mystmd behaviour ([#3032](https://github.com/jupyter-book/mystmd/issues/3032), [#3034](https://github.com/jupyter-book/mystmd/issues/3034)); the body-level form avoids both. `example/appendix.md` cites one work that nothing else cites, so CI keeps testing this path.
+The template has no `parts.appendix` key, and adding one back would reintroduce a silent bug. MyST excludes frontmatter parts from the rendered document and harvests the `.bib` from that document, so a work cited only inside an appendix part reaches the `.tex` and never the `.bib`: an undefined citation that renders as `?` while every build step exits 0. A frontmatter part's headings are also demoted one level, which drops the appendix letter and prints `A.1` as `.1`. Both are upstream mystmd behavior ([#3032](https://github.com/jupyter-book/mystmd/issues/3032), [#3034](https://github.com/jupyter-book/mystmd/issues/3034)); the body-level form avoids both. `example/appendix.md` cites one work that nothing else cites, so CI keeps testing this path.
 
 ### Known upstream limitations
 
-Three mystmd bugs are reachable from this template. All are silent: `myst build` exits 0 and produces a PDF. Measured on mystmd 1.10.1 and again on 1.11.0.
+Three mystmd bugs are reachable from this template. All are silent: `myst build` exits 0 and produces a PDF. Measured on mystmd 1.10.1, 1.11.0 and 1.15.0.
 
 > **These entries expire on someone else's merge.** All three have open PRs. Once one is merged, the entry becomes *obsolete* rather than wrong, and nothing in CI will say so: a gate can catch a claim that has become false, but not one that has become unnecessary. **Re-run the probes in each entry whenever the pinned mystmd version changes**, and delete any entry whose bug no longer reproduces.
 
-**Four `prf:` kinds vanish from the PDF** ([#3030](https://github.com/jupyter-book/mystmd/issues/3030), PR [#3031](https://github.com/jupyter-book/mystmd/pull/3031)). `algorithm`, `assumption`, `criterion` and `property` match no case in `myst-to-tex`'s `kindToEnvironment`, so the block **and its `\label`** are omitted, while any `\ref` to it is still emitted and resolves to `??`. The other eleven kinds are fine. This template loads `algorithm` and `algpseudocode`, so writing `:::{prf:algorithm}` is a natural thing to try, and the body simply disappears. Until the PR is merged, write algorithms as a `{raw} latex` block (see below) or use a supported kind.
+**Four `prf:` kinds vanish from the PDF** ([#3030](https://github.com/jupyter-book/mystmd/issues/3030), PR [#3031](https://github.com/jupyter-book/mystmd/pull/3031)). `algorithm`, `assumption`, `criterion` and `property` match no case in `myst-to-tex`'s `kindToEnvironment`, so the block **and its `\label`** are omitted, while any `\ref` to it is still emitted and resolves to `??`. The other eleven kinds are fine. mystmd 1.15.0 prints `Unhandled LaTeX proof environment` for each dropped block and still exits 0. This template loads `algorithm` and `algpseudocode`, so writing `:::{prf:algorithm}` is a natural thing to try, and the body simply disappears. Until the PR is merged, write algorithms as a `{raw} latex` block (see below) or use a supported kind.
 
 **Citations inside a frontmatter part never reach the `.bib`** ([#3032](https://github.com/jupyter-book/mystmd/issues/3032), PR [#3033](https://github.com/jupyter-book/mystmd/pull/3033)). MyST excludes `parts:` from the rendered document and harvests the bibliography from that document. A work cited only in `parts.abstract` reaches the `.tex` and never the `.bib`: an undefined citation rendering as `?`. This is why `parts.appendix` was removed (see "Appendices"), but `parts.abstract` is still exposed, so cite in the body, not in the abstract.
 
-**`[Sec %s](#label)` bakes a literal `??` into the `.tex`** ([#3035](https://github.com/jupyter-book/mystmd/pull/3035)). Single-article exports set the article level to 0, and the numbering lookup then computes a key no configuration can enable. The `??` is plain text, not a failed `\ref`, so **no LaTeX warning fires** and the compile-log gate cannot see it. `scripts/check-content.sh` greps the PDF text for `??` for exactly this reason.
+**`[Sec %s](#label)` bakes a literal `??` into the `.tex`** ([#3035](https://github.com/jupyter-book/mystmd/pull/3035)). Single-article exports set the article level to 0, and the numbering lookup then computes a key that cannot be enabled by any configuration. The `??` is plain text, not a failed `\ref`, so **LaTeX prints no warning** and the compile-log gate cannot see it. `scripts/check-content.sh` greps the PDF text for `??` for exactly this reason.
 
 ### Raw LaTeX: which fence
 
 Two forms, and they are not interchangeable.
 
-| Form | Behaviour |
+| Form | Behavior |
 |---|---|
 | ```` ```{raw} latex ```` (argument) | Stored in both `value` and `tex`. mystmd parses it, so the HTML site renders it *and* the LaTeX export writes it verbatim. Use for content the site should show: tables, figures, paragraphs. |
 | `:::{raw:latex}` (colon) | Stored as `tex` only. Correct in the PDF, **invisible on the site**. Use for anything that only steers LaTeX: `\appendix`, counter redefinitions, `\bio`/`\endbio`. |
 
 Put a macro mystmd's LaTeX parser does not know in the argument form and it emits `Unhandled TEX conversion for node of "macro_x"`. Measured on mystmd 1.10.1: the **macro node** is dropped, but the surrounding content is not: a `\bio{}`-wrapped paragraph and a `\legend`-annotated table both still reach the site in full, and the PDF is correct either way. So the message ranges from cosmetic to a lost element depending on what the macro carried, and it is worth reading rather than silencing.
 
-This template's biography part carried `\bio`/`\endbio` in the argument form and produced 24 such errors per build. Moving it to the colon form removed all 24 with byte-identical PDF text, at no cost because a frontmatter part never reaches the site anyway. CI now fails on that message.
+This template's biography part carried `\bio`/`\endbio` in the argument form and produced 24 such errors per build. Moving it to the colon form removed all 24 with byte-identical PDF text, and the site lost nothing because a frontmatter part never reaches it. CI now fails on that message.
 
-**If you add a raw block and CI goes red here, weakening the gate is the wrong fix.** Check first whether the block is content the site should show. If it is (a table, a figure, a paragraph), keep the argument form and narrow the gate to the specific macro, as the sibling `econsoc_template` does with `macro_(begin|end)`. If it only steers LaTeX, move it to the colon form and the message goes away on its own.
+**If you add a raw block and CI goes red here, weakening the gate is the wrong fix.** Check first whether the site should show the block. For a table, figure or paragraph that belongs on the site, keep the argument form and narrow the gate to the specific macro, as the sibling `econsoc_template` does with `macro_(begin|end)`. If it only steers LaTeX, move it to the colon form and the message goes away on its own.
 
 A bare `\appendix` parses cleanly in either form, so the appendix block in `example/sample-article.md` is left as-is.
 
 ### Escaping
 
-The template escapes LaTeX specials in the frontmatter strings it interpolates itself. Which fields those are is not guessable from the template source, because MyST **promotes** some frontmatter keys to rendered parts and hands them to jtex already converted to LaTeX. Promotion, not template syntax, decides the side a field falls on: `abstract` written as a plain YAML scalar arrives escaped, while `title` in the same file arrives raw.
+The template escapes LaTeX specials in the frontmatter strings it interpolates itself. Which fields those are is not guessable from the template source, because MyST **promotes** some frontmatter keys to rendered parts and hands them to jtex already converted to LaTeX. Promotion decides whether a field arrives escaped: `abstract` written as a plain YAML scalar arrives escaped, while `title` in the same file arrives raw.
 
 | Field | Handling |
 |---|---|
-| `abstract`, every `parts.*`, body content | Escaped by MyST. The template must **not** touch these; a second pass emits `\textbackslash{}%` and prints it literally. |
+| `abstract`, every `parts.*`, body content | Escaped by MyST. The template must leave these alone; a second pass emits `\textbackslash{}%` and prints it literally. |
 | `title`, `subtitle`, `short_title`, `keywords` | `esctext()`: `&`, `%` and `#` only, so `$x_1$` and `$\alpha$-mixing` still typeset. A literal `_` outside mathematics must be written `\_`. |
 | `authors[].name`, `.note`, `.roles`, all `affiliations[].*`, `tags` (JEL), `venue.title` | `esc()`: every special. These never carry mathematics. |
-| `authors[].email`, `.url`, `.orcid`, social links | Verbatim. Escaping `_` or `%` breaks the link the class builds. A literal `%` or `#` here breaks the build; percent-encode it. |
+| `authors[].email`, `.url`, `.orcid`, social links | Verbatim. Escaping `_` or `%` breaks the class's link. A literal `%` or `#` here breaks the build; percent-encode it. |
 
 `&` is the character that matters most in economics (R&D, Q&A, "Risk & Return", institutional names) and it fails **silently**: unescaped, `Risk & Return` typesets as `Risk Return` and a `K&W` keyword as `KW`. An unescaped `%` is worse, because it comments out the rest of the line including the closing brace, and the field vanishes from a PDF that still builds.
 
@@ -380,25 +380,25 @@ CI installs no TeX. It renders every export to `.tex` and checks the committed P
 | Gate | Why it is not redundant |
 |---|---|
 | `check-render.sh` + `--self-test` | CI's whole-template render. It renders a copy of the sample with every export turned to `format: tex`, since `--tex` still runs xelatex for a `pdf+tex` export, and fails on a render abort or an unparsed raw block. |
-| `jtex check` | Keeps `packages:` honest; a missing entry means MyST re-emits a `\usepackage` the class already loaded. |
+| `jtex check` | Checks that `packages:` is complete; a missing entry means MyST re-emits a `\usepackage` the class already loaded. |
 | `verify-upstream.sh` + `--self-test` | The vendored classes differ from upstream by exactly the patches in `PATCHES.md`. A `skip` line is treated as an error, since a skipped check reads as a pass. |
 | `check-escaping.sh` + `--self-test` | The escaping was documented and never asserted for six releases, during which `title` was raw. |
 | Compile-log grep | latexmk's exit code is not enough: mystmd prints "Exported PDF" and copies the file after xelatex exits non-zero. `^!` is TeX's fatal-error convention; undefined references and citations are only warnings but render as `?`. natbib prefixes its warnings `Package natbib Warning:`, not `LaTeX Warning:`, so the pattern matches the bare `Warning: Citation` form. |
 | Compile-log `Overfull \hbox` | Every sample compiles with no overfull box, so a new one is text running past its line: into the gutter in two columns, over the next column's text when it is code. Before 1.5.0 the Python sample overprinted Table 1's header by 116pt and still passed every gate. The template wraps code (fvextra), allows emergency stretch, and lets table cells hyphenate their first word; `PATCHES.md` covers the CAS title box's spurious warning. |
 | `check-content.sh` STIX fonts | CAS loads the `stix` font package wherever it is installed, and that package targets pdfLaTeX: under MyST's XeLaTeX its math prints minus as `*` and drops `\nabla`. A machine without `stix` never shows it: the samples built clean locally and garbled on GitHub's runner. `PATCHES.md` limits `stix` to pdfTeX; the check fails on a STIX font in any export. |
-| `check-content.sh` PDF metadata | No page shows the PDF's Title and Author fields, so nothing else looks at them. CAS titled every PDF by its subtitle and wrote U+2C20 after the author names (its raw `, ` separator read as UTF-16), or no author when a graphical-abstract page came first; elsarticle ended the list in `; ` and named the authors in a double-blind export. The template now sets both fields from the frontmatter, and the check compares each PDF with the sample's `title`, `subtitle`, `authors` and each export's `blind`. |
-| `check-content.sh` title-note marks | elsarticle's `\title` prints its title-note mark only the first time the title is set, and the graphical-abstract and highlights pages set it first. The title page then lost its mark with no warning. The check reads the mark's page from the PDF text. |
+| `check-content.sh` PDF metadata | The PDF's Title and Author fields do not appear on any page, so nothing else looks at them. CAS titled every PDF by its subtitle and wrote U+2C20 after the author names (its raw `, ` separator read as UTF-16), or no author when a graphical-abstract page came first; elsarticle ended the list in `; ` and named the authors in a double-blind export. The template now sets both fields from the frontmatter, and the check compares each PDF with the sample's `title`, `subtitle`, `authors` and each export's `blind`. |
+| `check-content.sh` title-note marks | elsarticle's `\title` prints its title-note mark only the first time the title is set, and the graphical-abstract and highlights pages set it first. The title page then lost its mark with no warning. We find the mark's page in the PDF text. |
 | bibtex gate on `build.stdout.log` | mystmd deletes the `.blg` with the other aux files. A positive control requires `This is BibTeX` in the log, so the gate cannot pass by bibtex never running. |
-| `Template render error` / `TypeError` / `Unhandled TEX conversion` on `build.stdout.log` | A jtex failure happens before LaTeX runs, so no compile log exists to grep. mystmd prints "Exported TeX", *then* the error, then exits 0, leaving the previous PDF on disk with a stale mtime, which every later gate then "verifies". `Unhandled TEX conversion` was originally excluded because it fired 24 times on a healthy build; that turned out to be a real defect rather than noise. See "Raw LaTeX: which fence" below. |
+| `Template render error` / `TypeError` / `Unhandled TEX conversion` on `build.stdout.log` | A jtex failure happens before LaTeX runs, so no compile log exists to grep. mystmd prints "Exported TeX", *then* the error, then exits 0, leaving the previous PDF on disk with a stale mtime, which every later gate then "verifies". `Unhandled TEX conversion` was originally excluded because it appeared 24 times on a healthy build; that turned out to be a real defect rather than noise. See "Raw LaTeX: which fence" below. |
 | `check-math-macros.sh` + `--self-test` | MyST writes math to the `.tex` verbatim and loads only `amsmath` and `amssymb`. Without the template's `mathtools` and `stmaryrd` lines, `\coloneqq`, `\llbracket` and `\rrbracket` are undefined: the build exits 0 and `a := b` prints as `ab`. A fixture page uses each macro in both classes and fails on any undefined control sequence. It also builds with those lines removed, and fails once MyST loads either package itself, so a line that has become dead is deleted. Where `stmaryrd` is not installed, the template defines plain `[[`/`]]` brackets; CAS with `stix` keeps its own. |
 | `check-title-gap.sh` + `--self-test` | The samples share one short abstract, so they cannot show whether the space under the CAS title block follows the longer of the abstract and the keyword column. Fixtures with a long and a short abstract in both layouts must leave the same gap, within 6pt, and at least 12pt. The self-test seeds the two past behaviors: a fixed skip, and no skip. |
 | `check-parts.sh` + `--self-test` | MyST drops an undeclared frontmatter part without a word. A part declared but never printed vanishes the same way. Fixtures write every part shared with econ-ark-myst, keypoints both as a YAML list and as a bullet-list block, and assert where each one prints in both classes; a page with no parts must omit every heading and block. Before 1.4.0 a bullet-list keypoints block came out as `\item \begin{itemize}`. The self-test seeds twelve defects into a copy of the template. |
 | `check-escaping.sh` absent-field fixtures | A fixture that supplies every field cannot catch a field being *absent*. MyST only warns on an author with no `name`, so it reaches the template, where a property access on undefined aborts the render and an unfiltered loop emits its separator anyway (`\shortauthors{, Solo}`). Six cases, both classes, including a page that declares nothing and inherits project scope. |
 | `check-content.sh` `??` check | An unresolved cross-reference. Two of the ways it arises raise no LaTeX warning at all (see "Known upstream limitations"), so the compile-log gate is structurally unable to catch them. |
-| `check-content.sh` + `--self-test` | Every other gate asks whether the build *succeeded*; this one asks what it *produced*. It diffs `pdftotext` output against committed snapshots in `example/exports/snapshots/`. Nothing else would have caught the appendix headings printing as `.1. Supplementary Methods` and the appendix table as `Table .5`. A snapshot diff is *expected* to fail when the sample or template changes on purpose; read the diff, then re-record with `--update` in the same commit. |
+| `check-content.sh` + `--self-test` | The other gates test whether the build *succeeded*; this one tests what it *produced*. It diffs `pdftotext` output against committed snapshots in `example/exports/snapshots/`. Nothing else would have caught the appendix headings printing as `.1. Supplementary Methods` and the appendix table as `Table .5`. A snapshot diff is *expected* to fail when the sample or template changes on purpose; read the diff, then re-record with `--update` in the same commit. |
 | double-blind positive control | The blinding gate is an *absence* assertion keyed on a hard-coded surname. Renaming the example's authors would leave it green and vacuous forever, so it now first asserts the surname *does* appear in the unblinded export. |
 | `check-ink.sh` | A blank graphical abstract passes every other gate: exit 0, no LaTeX error, and `pdfimages` lists the image as present. |
-| `endfloat` / `doubleblind` effect checks | `class_options` reach the class unvalidated, and elsarticle's `endfloat` sits behind an `\IfFileExists` with an empty else-branch: without `endfloat.sty` the option silently does nothing. Assert the effect, not the flag. |
+| `endfloat` / `doubleblind` effect checks | `class_options` reach the class unvalidated, and elsarticle's `endfloat` is inside an `\IfFileExists` with an empty else-branch: without `endfloat.sty` the option silently does nothing. Assert the effect, not the flag. |
 
 ## Files Included
 

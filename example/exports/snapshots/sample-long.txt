@@ -604,6 +604,13 @@ Page 9 of 10
 MyST and Elsevier Guide
 
 B. Additional Tables
+Acronyms
+CAS Complex Article Service. 1, 2, 7, 9
+DOI Digital Object Identifier. 1
+MyST Markedly Structured Text. 1–3, 5, 6, 8, 9
+ORCID Open Researcher and Contributor ID. 1
+PDF Portable Document Format. 1, 2, 9
+
 CRediT authorship contribution statement
 Alan E. Lujan: Conceptualization, Methodology, Software, Writing – original draft. Christopher D.
 Carroll: Supervision, Writing – review & editing. Matthew N. White: Methodology, Software.

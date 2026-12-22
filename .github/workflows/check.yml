@@ -17,7 +17,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Cache npm packages
         uses: actions/cache@v4
@@ -28,7 +28,7 @@ jobs:
             ${{ runner.os }}-node-
 
       - name: Install mystmd
-        run: npm install -g mystmd@1.11.0
+        run: npm install -g mystmd@1.15.0
 
       # pdftotext/pdffonts/pdfinfo and ImageMagick read the committed PDFs.
       - name: Install PDF readers
@@ -46,7 +46,7 @@ jobs:
           set -eo pipefail
           ./scripts/verify-upstream.sh --self-test
           ./scripts/verify-upstream.sh | tee /tmp/verify.log
-          if grep '^skip' /tmp/verify.log | grep -qv '^skip  F elsarticle regeneration: no latex on PATH'; then
+          if grep '^skip' /tmp/verify.log | grep -v '^skip  F elsarticle regeneration: no latex on PATH' >/dev/null; then
             echo "::error::a check other than F was skipped rather than run"
             exit 1
           fi
@@ -126,7 +126,7 @@ jobs:
           # Frontmatter pages only. doubleblind anonymises the title block; it
           # does NOT strip author names from body content such as parts.biography,
           # so scanning the whole PDF would fail for a reason blinding never promised.
-          if pdftotext -f 1 -l 4 example/exports/sample-elsarticle-5p.pdf - | grep -qi 'Lujan'; then
+          if pdftotext -f 1 -l 4 example/exports/sample-elsarticle-5p.pdf - | grep -i 'Lujan' >/dev/null; then
             echo "::error::doubleblind export still names an author in the title block"
             exit 1
           fi

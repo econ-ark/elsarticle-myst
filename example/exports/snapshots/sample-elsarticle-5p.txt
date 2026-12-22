@@ -583,104 +583,112 @@ document has demonstrated:
 
 • Typography: formatting, footnotes, definition lists
 
-Declarations
-The authors declare no competing interests and did not
+Acronyms
 
 • Mathematics: inline, display, custom macros
 
-use generative AI or AI-assisted technologies to prepare
+CAS Complex Article Service. 1, 2, 5
+
 • Formal environments: definitions, theorems, proofs,
 
-this work. This statement exercises the declaration part,
+DOI Digital Object Identifier. 1
 
 examples
+MyST Markedly Structured Text. 1–5
+• All admonition types
+ORCID Open Researcher and Contributor ID. 1
+• Multiple table formats
+PDF Portable Document Format. 1, 5
+• Code blocks with syntax highlighting
+Declarations
+
+• Figures with cross-referencing
+
+The authors declare no competing interests and did not
+• Citations and bibliography
+
+use generative AI or AI-assisted technologies to prepare
+this work. This statement exercises the declaration part,
+
+For questions or contributions, please visit the template
 
 which the template prints under the heading Declarations
-between the CRediT statement and the references.
-
-• All admonition types
-
-Data Availability
-
-• Multiple table formats
-
-No data were used for the research described in the ar-
-
-• Code blocks with syntax highlighting
-
-ticle.
-• Figures with cross-referencing
-References
-• Citations and bibliography
-[1] R. Cockett, S. Purves, F. Koch, M. Morrison, ContinuFor questions or contributions, please visit the template
-
-ous Tools for Scientific Publishing: Using MyST Mark-
 
 repository.
 
-down and Curvenote to Encourage Continuous Science
-Practices, in: Proceedings of the 23rd Python in Science Conference, 2024, pp. 121–136. doi:10.25080/
+between the CRediT statement and the references.
 
 Appendix A. Supplementary Methods
 
-nkvc9349.
+Data Availability
+No data were used for the research described in the ar-
+
 This appendix provides additional methodological de-
 
-[2] L. Lamport, LaTeX: A Document Preparation System,
+ticle.
 
 tails that support the main text.
+
+References
+
+Appendix A.1. Data Processing
+
+[1] R. Cockett, S. Purves, F. Koch, M. Morrison, ContinuThe data was processed using standard procedures as
+
+ous Tools for Scientific Publishing: Using MyST Mark-
+
+described in the literature.
+
+down and Curvenote to Encourage Continuous Science
+
+This paragraph cites [6], a work no other section cites.
+
+Practices, in: Proceedings of the 23rd Python in Sci-
+
+It is here to keep the appendix on the bibliography-
+
+ence Conference, 2024, pp. 121–136. doi:10.25080/
+
+harvesting path: while this file was pulled in through
+
+nkvc9349.
+
+parts.appendix, a citation made here reached the .tex
+[2] L. Lamport, LaTeX: A Document Preparation System,
+
+and never the .bib, and no build step reported anything.
 
 2nd Edition, Addison-Wesley, Reading, MA, 1994.
 [3] A. Krewinkel, R. Winkler, Formatting Open Science:
 
-Appendix A.1. Data Processing
+Appendix B. Additional Tables
 
-Agilely Creating Multiple Document Formats for AcaThe data was processed using standard procedures as
+Agilely Creating Multiple Document Formats for Academic Manuscripts with Pandoc Scholar, PeerJ Com-
 
-demic Manuscripts with Pandoc Scholar, PeerJ Com-
-
-described in the literature.
+[Table 5 about here.]
 
 puter Science 3 (2017) e112. doi:10.7717/peerj-cs.
-
-This paragraph cites [6], a work no other section cites.
-
 112.
+6
 
-It is here to keep the appendix on the bibliography-
-
-[4] J.
-
-harvesting path: while this file was pulled in through
+[4] J.
 
 Gruber,
 
 Markdown,
 
 https://daringfireball.net/projects/markdown/,
-
-parts.appendix, a citation made here reached the .tex
-
 accessed: 2026-05-12 (2004).
-
-and never the .bib, and no build step reported anything.
-
 URL
 
 https://daringfireball.net/projects/
 
 markdown/
-Appendix B. Additional Tables
 [5] T. Kluyver, B. Ragan-Kelley, F. Pérez, B. Granger,
 M. Bussonnier, J. Frederic, K. Kelley, J. Hamrick,
-
-[Table 5 about here.]
-
 J. Grout, S. Corlay, P. Ivanov, D. Avila, S. Abdalla, C. Willing, Jupyter Development Team, Jupyter
 Notebooks: A Publishing Format for Reproducible
-6
-
-Computational Workflows, in: Positioning and Power
+Computational Workflows, in: Positioning and Power
 in Academic Publishing: Players, Agents and Agendas, IOS Press, 2016, pp. 87–90.
 
 doi:10.3233/
