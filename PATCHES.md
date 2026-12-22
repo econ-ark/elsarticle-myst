@@ -7,6 +7,10 @@ from and how `scripts/verify-upstream.sh` checks them.
 
 ## Patches
 
+The LPPL requires a modified file to say so. Each header has a notice that
+summarizes its changes, and both classes print "modified by elsarticle-myst" in
+the log.
+
 ### `cas-sc.cls`
 
 | Patch | Rationale |

@@ -21,7 +21,7 @@ in [`../PATCHES.md`](../PATCHES.md).
 |---|---|---|
 | Version | 2.4 (2024-05-04) | 3.5 (2026-01-09) |
 | Upstream | Elsevier, [LaTeX instructions for authors](https://www.elsevier.com/researcher/author/policies-and-guidelines/latex-instructions); mirrored to CTAN as `els-cas-templates` | [CTAN](https://ctan.org/pkg/elsarticle) |
-| License | LPPL 1.3c in `manifest.txt` and `cas-sc.cls`, 1.2 or later in the bundle README | LPPL 1.3 |
+| License | LPPL 1.3c or later in `manifest.txt` and most files; 1.2 or later in the bundle README, `cas-dc.cls` and the two samples | LPPL 1.3 or later |
 | Root files | `cas-sc.cls`, `cas-dc.cls` and `cas-common.sty` are patched; `cas-model2-names.bst` and `thumbnails/` are upstream's | `latex elsarticle.ins` generates `elsarticle.cls`; the three `.bst` files are copied from the zip |
 
 Elsevier, CTAN and TeX Live all ship the same CAS 2.4, so updating TeX Live does

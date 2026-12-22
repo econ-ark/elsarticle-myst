@@ -1,6 +1,13 @@
 %%
 %% This is file `cas-sc.cls'.
 %%
+%% MODIFIED VERSION of the file in Elsevier's CAS 2.4. Changed: the file name in
+%% this header, the PDF producer field, the test for the inconsolata font, the
+%% loading of stix under pdfTeX only, and one commented block removed.
+%% Every change, with its reason: PATCHES.md at
+%% https://github.com/econ-ark/elsarticle-myst. Elsevier does not support this
+%% version. Its unmodified original: https://ctan.org/pkg/els-cas-templates
+%%
 %% This file is part of the 'CAS Bundle'.
 %% ......................................
 %% 
@@ -22,7 +29,7 @@
  \def\RCSdate{2024/05/04}%
 \NeedsTeXFormat{LaTeX2e}[1995/12/01]
 \ProvidesClass{\RCSfile}[\RCSdate, \RCSversion: Formatting class
-   for CAS single column articles]
+   for CAS single column articles, modified by elsarticle-myst]
 %
 \def\ABD{\AtBeginDocument}
 %

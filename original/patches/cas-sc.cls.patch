@@ -1,13 +1,29 @@
 --- upstream/cas-sc.cls
 +++ root/cas-sc.cls
-@@ -1,5 +1,5 @@
+@@ -1,5 +1,12 @@
  %%
 -%% This is file `cas-dc.cls'.
 +%% This is file `cas-sc.cls'.
++%%
++%% MODIFIED VERSION of the file in Elsevier's CAS 2.4. Changed: the file name in
++%% this header, the PDF producer field, the test for the inconsolata font, the
++%% loading of stix under pdfTeX only, and one commented block removed.
++%% Every change, with its reason: PATCHES.md at
++%% https://github.com/econ-ark/elsarticle-myst. Elsevier does not support this
++%% version. Its unmodified original: https://ctan.org/pkg/els-cas-templates
  %%
  %% This file is part of the 'CAS Bundle'.
  %% ......................................
-@@ -71,17 +71,15 @@
+@@ -22,7 +29,7 @@
+  \def\RCSdate{2024/05/04}%
+ \NeedsTeXFormat{LaTeX2e}[1995/12/01]
+ \ProvidesClass{\RCSfile}[\RCSdate, \RCSversion: Formatting class
+-   for CAS single column articles]
++   for CAS single column articles, modified by elsarticle-myst]
+ %
+ \def\ABD{\AtBeginDocument}
+ %
+@@ -71,17 +78,15 @@
  \colorlet{hscolor}{DarkSlateGrey}
  \hypersetup{%
    pdfcreator={LaTeX3; cas-sc.cls; hyperref.sty},
@@ -28,7 +44,7 @@
   \let\comma\@empty
  \let\tnotesep\@empty
  \let\@title\@empty
-@@ -143,7 +141,10 @@
+@@ -143,7 +148,10 @@
  %
  \RequirePackage[T1]{fontenc}
  
@@ -40,7 +56,7 @@
  {
    \file_if_exist:nTF { charis.sty }
    {
-@@ -159,7 +160,7 @@
+@@ -159,7 +167,7 @@
    \iow_term:x {  *********************************************************** }
  }
  

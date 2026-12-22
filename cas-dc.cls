@@ -1,6 +1,14 @@
 %%
 %% This is file `cas-dc.cls'.
 %%
+%% MODIFIED VERSION of the file in Elsevier's CAS 2.4. Changed: the file name and
+%% the license version in this header, one comment, the PDF creator and producer
+%% fields, the loading of stix under pdfTeX only, and the blind option of a long
+%% title block.
+%% Every change, with its reason: PATCHES.md at
+%% https://github.com/econ-ark/elsarticle-myst. Elsevier does not support this
+%% version. Its unmodified original: https://ctan.org/pkg/els-cas-templates
+%%
 %% This file is part of the 'CAS Bundle'.
 %% ......................................
 %% 
@@ -22,7 +30,7 @@
  \def\RCSdate{2024/05/04}%
 \NeedsTeXFormat{LaTeX2e}[1995/12/01]
 \ProvidesClass{\RCSfile}[\RCSdate, \RCSversion: Formatting class
-   for CAS double column articles]
+   for CAS double column articles, modified by elsarticle-myst]
 %
 \def\ABD{\AtBeginDocument}
 %

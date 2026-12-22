@@ -2,13 +2,12 @@ Creative Commons Attribution 4.0 International (CC-BY-4.0)
 
 Copyright (c) 2024-2026 Alan E. Lujan and contributors
 
-This license applies to the documentation prose and example narrative text
-in this repository:
+This license applies to the documentation and the sample article:
 
-- `README.md`
-- `PATCHES.md`
-- Narrative text portions of `example/sample-article.md` and
-  `example/appendix.md`
+- `README.md`, `PATCHES.md`, and `original/README.md`
+- `example/`, except the code listings, which are under the MIT license
+  (`LICENSE`)
+- `thumbnail.png`
 
 You are free to:
   Share - copy and redistribute the material in any medium or format

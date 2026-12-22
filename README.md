@@ -287,7 +287,9 @@ The PDFs in `example/exports/` are tracked. XeTeX stamps each one with its build
 
 | Component | License | File |
 |---|---|---|
-| Template configuration (`template.tex`, `template.yml`, `myst.yml`) | [MIT](https://opensource.org/licenses/MIT) | `LICENSE` |
-| Documentation prose, example narrative | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | `LICENSE-CONTENT` |
-| Elsevier CAS classes (`*.cls`, `cas-common.sty`, `*.bst`) | [LPPL-1.3c](https://www.latex-project.org/lppl/lppl-1-3c/) | `LICENSE-LATEX` |
+| The template, scripts and workflows | [MIT](https://opensource.org/licenses/MIT) | `LICENSE` |
+| The documentation and the sample article | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | `LICENSE-CONTENT` |
+| Elsevier's classes, styles and icons, three of them modified | LPPL, [1.3c](https://www.latex-project.org/lppl/lppl-1-3c/) or later (CAS), 1.3 or later (elsarticle) | `LICENSE-LATEX` |
+
+Elsevier does not maintain or endorse this template. Please report problems with it in this repository.
 
