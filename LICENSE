@@ -29,3 +29,7 @@ This MIT license covers the code of this repository: `template.tex`,
 - Elsevier's LaTeX files, under the LPPL: see `LICENSE-LATEX`.
 - The documentation and the sample article, under CC-BY-4.0: see
   `LICENSE-CONTENT`.
+
+A paper made with the template belongs to its authors. The template code copied
+into its exported `.tex` file may be used and distributed as part of that paper
+without this notice.
